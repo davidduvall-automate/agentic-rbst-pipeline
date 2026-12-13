@@ -16,7 +16,7 @@ Run in order; the pipeline runs in **two phases** with a human approval gate bet
 | 2 | `@create-gherkin-requirements` | `GherkinBDD.txt`, `PitchFeedback.md` |
 | 2b | `@create-user-stories` (only if 2+ section dividers) | `user-stories/<NN>_<Section>/GherkinBDD.txt` |
 | 2c | `@create-dev-questions` | `Open-Questions-for-Dev-<TicketKey>.md` |
-| **Gate** | **Human approval (Devin.ai)** | `Open-Questions-for-Dev-<TicketKey>-ANSWERED.md`, saved by the user |
+| **Gate** | **Human approval (Claude Code / Engineering)** | `Open-Questions-for-Dev-<TicketKey>-ANSWERED.md`, saved by the user |
 | 2d | `@create-gherkin-requirements revise` | `functionalGherkinBDD.txt` (Revision 2 Gherkin; the input to stage 3) |
 | 3 | `@create-requirement-analysis` | `RequirementAnalysis.json/.txt` |
 | 4 | `@create-test-cases` | `TestCases.source.json`, `TestCases.csv`, `traceability.source.json` |

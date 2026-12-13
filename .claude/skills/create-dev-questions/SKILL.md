@@ -12,7 +12,7 @@ Stage 1:  @export-confluence-pitch       →  docs/features/<FeatureKey_Name>/Pi
 Stage 2:  @create-gherkin-requirements  →  docs/features/<FeatureKey_Name>/GherkinBDD.txt
 Stage 2b: @create-user-stories          →  docs/features/<FeatureKey_Name>/user-stories/<NN>_<Section>/GherkinBDD.txt
 Stage 2c: @create-dev-questions         →  docs/features/<FeatureKey_Name>/Open-Questions-for-Dev-<TicketKey>.md   ← YOU ARE HERE
-Gate:      HUMAN APPROVAL — take the questions to Devin.ai, save Open-Questions-for-Dev-<TicketKey>-ANSWERED.md, then continue
+Gate:      HUMAN APPROVAL — take the questions to Claude Code / Engineering, save Open-Questions-for-Dev-<TicketKey>-ANSWERED.md, then continue
 Stage 2d: @create-gherkin-requirements revise  →  docs/features/<FeatureKey_Name>/functionalGherkinBDD.txt   (Phase 2 starts here; Revision 2 = Gherkin + dev answers)
 Stage 3:  @create-requirement-analysis  →  …/user-stories/<NN>_<Section>/RequirementAnalysis.json/.txt  (informed by answers)
 Stage 4:  @create-test-cases            →  …/user-stories/<NN>_<Section>/TestCases.csv                  (informed by answers)
@@ -199,7 +199,7 @@ This skill ends the first half of the pipeline. After writing `Open-Questions-fo
 **What the user does:**
 
 1. Open `docs/features/<FeatureKey_Name>/Open-Questions-for-Dev-<TicketKey>.md`.
-2. Give it to Devin.ai with this prompt, replacing `<TicketKey>` and pasting the file contents at the end:
+2. Give it to Claude Code / Engineering with this prompt, replacing `<TicketKey>` and pasting the file contents at the end:
 
 ```
 Please answer these open questions regarding <TicketKey>, and consider the branch that it is built on. Please answer these open questions I have so I can test it, and return the document as "Open-Questions-for-Dev-<TicketKey>-ANSWERED.md".
@@ -219,7 +219,7 @@ Here are the questions:
    <contents of Open-Questions-for-Dev-EAS-4086.md>
    ```
 
-3. Read Devin's answers. Correct or reject anything that contradicts the Gherkin or the pitch, and chase any answer that says "unknown" with the developer.
+3. Read the answers. Correct or reject anything that contradicts the Gherkin or the pitch, and chase any answer that says "unknown" with the developer.
 4. Save the returned document as `docs/features/<FeatureKey_Name>/Open-Questions-for-Dev-<TicketKey>-ANSWERED.md`, next to the original (keep the original untouched).
 5. Tell the agent to continue. Phase 2 starts with Stage 2d (`@create-gherkin-requirements revise`), which rewrites the Gherkin as `functionalGherkinBDD.txt` using your answers, then Stage 3 (`@create-requirement-analysis`).
 

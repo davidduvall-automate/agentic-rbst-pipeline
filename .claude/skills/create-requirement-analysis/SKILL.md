@@ -14,7 +14,7 @@ Stage 2b: @create-user-stories          →  docs/features/<FeatureKey_Name>/use
                                             (conditional — only if GherkinBDD.txt had 2+ section dividers)
 Stage 2c: @create-dev-questions         →  docs/features/<FeatureKey_Name>/Open-Questions-for-Dev-<TicketKey>.md
                                             (send to dev, get answers — informs this stage)
-Gate:      HUMAN APPROVAL — take the questions to Devin.ai, save Open-Questions-for-Dev-<TicketKey>-ANSWERED.md, then continue
+Gate:      HUMAN APPROVAL — take the questions to Claude Code / Engineering, save Open-Questions-for-Dev-<TicketKey>-ANSWERED.md, then continue
 Stage 2d: @create-gherkin-requirements revise  →  docs/features/<FeatureKey_Name>/functionalGherkinBDD.txt   (Phase 2 starts here; Revision 2 = Gherkin + dev answers)
 Stage 3:  @create-requirement-analysis  →  docs/features/<FeatureKey_Name>/RequirementAnalysis.json/.txt   ← YOU ARE HERE
 Stage 4:  @create-test-cases            →  docs/features/<FeatureKey_Name>/TestCases.csv
@@ -27,7 +27,7 @@ Stage 5:  @validate-rbst-artifacts      →  exit gate
 
 ---
 
-> **Human approval gate (before this stage):** if `Open-Questions-for-Dev-<TicketKey>.md` exists in the feature folder, this stage does not start until the matching `-ANSWERED.md` file has been saved next to it. If it is missing, stop and tell the user to take the questions to Devin.ai (prompt in `@create-dev-questions`, section "Human Approval Gate"). Continue without it only if the user explicitly skips the gate for this feature.
+> **Human approval gate (before this stage):** if `Open-Questions-for-Dev-<TicketKey>.md` exists in the feature folder, this stage does not start until the matching `-ANSWERED.md` file has been saved next to it. If it is missing, stop and tell the user to take the questions to Claude Code / Engineering (prompt in `@create-dev-questions`, section "Human Approval Gate"). Continue without it only if the user explicitly skips the gate for this feature.
 
 ---
 

@@ -1,6 +1,6 @@
 # EpicAISystems Requirement Analysis — Workflow Diagram
 
-End-to-end view of the RBST-aligned requirement-analysis pipeline: **Confluence pitch → Gherkin scenarios → Xray-ready test cases → validation → Xray import / export**. A main agent orchestrates the specialized skills under `.claude/skills/`. The pipeline runs in **two phases**: Phase 1 ends at a **human approval gate** (the developer questions are answered by Devin.ai), and Phase 2 starts once the answered file is saved, and its first step is to rewrite the Gherkin with those answers (Stage 2d).
+End-to-end view of the RBST-aligned requirement-analysis pipeline: **Confluence pitch → Gherkin scenarios → Xray-ready test cases → validation → Xray import / export**. A main agent orchestrates the specialized skills under `.claude/skills/`. The pipeline runs in **two phases**: Phase 1 ends at a **human approval gate** (the developer questions are answered by Claude Code / Engineering), and Phase 2 starts once the answered file is saved, and its first step is to rewrite the Gherkin with those answers (Stage 2d).
 
 > **Status:** Authoring, validation, and Xray integration are end-to-end automated — see `.claude/skills/` for the current, growing set of skills (authoring, coverage/audit, and Xray CRUD). Credentials live in the repo-root `.env` (shared), with each skill's `scripts/.env` as an optional local override. Note: `delete-xray-issues` requires the **Delete Issues** Jira permission on the target project.
 
@@ -35,7 +35,7 @@ flowchart TD
         S2b["@create-user-stories<br/>(conditional: 2+ sections)"]
         S2c["@create-dev-questions<br/>Open-Questions-for-Dev"]
     end
-    G2c[/"HUMAN APPROVAL GATE<br/>Take Open-Questions-for-Dev-&lt;TicketKey&gt;.md to Devin.ai<br/>Save Open-Questions-for-Dev-&lt;TicketKey&gt;-ANSWERED.md"/]
+    G2c[/"HUMAN APPROVAL GATE<br/>Take Open-Questions-for-Dev-&lt;TicketKey&gt;.md to Claude Code / Engineering<br/>Save Open-Questions-for-Dev-&lt;TicketKey&gt;-ANSWERED.md"/]
     subgraph P2["PHASE 2 — Build and import (resumes after the gate)"]
         S2d["@create-gherkin-requirements revise<br/>Stage 2d: Gherkin Revision 2<br/>functionalGherkinBDD.txt"]
         S3["@create-requirement-analysis<br/>Pass 1: Requirements<br/>Pass 2: Edge Cases"]
@@ -92,7 +92,7 @@ flowchart TD
     class XR xray
 ```
 
-> **The pipeline is two phases, not one run.** Phase 1 (Stages 1–2c) produces the Gherkin and the developer questions, then stops. You take `Open-Questions-for-Dev-<TicketKey>.md` to Devin.ai, check the reply and save it as `Open-Questions-for-Dev-<TicketKey>-ANSWERED.md` in the feature folder. Phase 2 (Stage 2d onward) starts only after that file exists, or after you explicitly skip the gate. An agent given a chained or `--full` prompt must still stop at the gate.
+> **The pipeline is two phases, not one run.** Phase 1 (Stages 1–2c) produces the Gherkin and the developer questions, then stops. You take `Open-Questions-for-Dev-<TicketKey>.md` to Claude Code / Engineering, check the reply and save it as `Open-Questions-for-Dev-<TicketKey>-ANSWERED.md` in the feature folder. Phase 2 (Stage 2d onward) starts only after that file exists, or after you explicitly skip the gate. An agent given a chained or `--full` prompt must still stop at the gate.
 
 > **Stage 2b is conditional and processing-time-only.** It shards a large `GherkinBDD.txt` into per-section folders so Stages 3-4 never load 100+ scenarios at once. It does not change the pipeline's 1:1 guarantee — `user-stories/` is an internal authoring convenience; one feature ticket still maps to exactly one Xray Test Set at Stage 6/7.
 
@@ -210,12 +210,12 @@ Reads the Gherkin (per section when Stage 2b ran, plus `Pitch.txt` and any `Requ
 
 **This is the end of Phase 1. The agent stops here.**
 
-### Human Approval Gate — dev answers via Devin.ai
+### Human Approval Gate — dev answers via Claude Code / Engineering
 
 A person must get the questions answered before Phase 2, so the pipeline pauses.
 
 1. Open `docs/features/<FeatureKey_Name>/Open-Questions-for-Dev-<TicketKey>.md`.
-2. Give it to Devin.ai with this prompt (replace `<TicketKey>` and paste the file contents at the end):
+2. Give it to Claude Code / Engineering with this prompt (replace `<TicketKey>` and paste the file contents at the end):
 
    ```
    Please answer these open questions regarding <TicketKey>, and consider the branch that it is built on. Please answer these open questions I have so I can test it, and return the document as "Open-Questions-for-Dev-<TicketKey>-ANSWERED.md".
@@ -225,7 +225,7 @@ A person must get the questions answered before Phase 2, so the pipeline pauses.
    <paste the full contents of Open-Questions-for-Dev-<TicketKey>.md here>
    ```
 
-3. Review Devin's answers. Correct anything that contradicts the Gherkin or the pitch, and take any "unknown" answers to the developer.
+3. Review the answers. Correct anything that contradicts the Gherkin or the pitch, and take any "unknown" answers to the developer.
 4. Save the result as `docs/features/<FeatureKey_Name>/Open-Questions-for-Dev-<TicketKey>-ANSWERED.md`, next to the original.
 5. Tell the agent to continue. Stage 2d checks that the answered file exists. If it does not, the agent stops and asks; it proceeds without it only when you explicitly skip the gate for that feature.
 
@@ -571,7 +571,7 @@ The hand-off checkpoint between authoring and manual execution. It composes thre
 | 2. `@create-gherkin-requirements` | `PitchFeedback.md` | `docs/features/<FeatureKey_Name>/` |
 | 2b. `@create-user-stories` *(conditional, 2+ sections)* | `GherkinBDD.txt` × N (per-section slices) | `docs/features/<FeatureKey_Name>/user-stories/<NN>_<Section>/` |
 | 2c. `@create-dev-questions` | `Open-Questions-for-Dev-<TicketKey>.md` | `docs/features/<FeatureKey_Name>/` |
-| Gate. Human approval (Devin.ai) | `Open-Questions-for-Dev-<TicketKey>-ANSWERED.md` *(saved by the user)* | `docs/features/<FeatureKey_Name>/` |
+| Gate. Human approval (Claude Code / Engineering) | `Open-Questions-for-Dev-<TicketKey>-ANSWERED.md` *(saved by the user)* | `docs/features/<FeatureKey_Name>/` |
 | 2d. `@create-gherkin-requirements revise` | `functionalGherkinBDD.txt` (Revision 2 Gherkin; the input to Stage 3) | `docs/features/<FeatureKey_Name>/` |
 | 3. `@create-requirement-analysis` | `RequirementAnalysis.json` + `.txt` (Pass 1: requirements; Pass 2: edge cases `EC-N.M`) | `docs/features/<FeatureKey_Name>/` *(or per `user-stories/<NN>_<Section>/` folder when split)* |
 | 4. `@create-test-cases` | `TestCases.source.json` + `TestCases.csv` (TC-NNN `@requirement`; EC-NNN `@edge-case`) | `docs/features/<FeatureKey_Name>/` |

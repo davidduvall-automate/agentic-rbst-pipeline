@@ -14,7 +14,7 @@ Stage 1:  @export-confluence-pitch       →  docs/features/<FeatureKey_Name>/Pi
 Stage 2:  @create-gherkin-requirements  →  docs/features/<FeatureKey_Name>/GherkinBDD.txt
 Stage 2b: @create-user-stories          →  docs/features/<FeatureKey_Name>/user-stories/<NN>_<Section>/GherkinBDD.txt   ← YOU ARE HERE (conditional)
 Stage 2c: @create-dev-questions         →  docs/features/<FeatureKey_Name>/Open-Questions-for-Dev-<TicketKey>.md  (send to dev, get answers)
-Gate:      HUMAN APPROVAL — take the questions to Devin.ai, save Open-Questions-for-Dev-<TicketKey>-ANSWERED.md, then continue
+Gate:      HUMAN APPROVAL — take the questions to Claude Code / Engineering, save Open-Questions-for-Dev-<TicketKey>-ANSWERED.md, then continue
 Stage 2d: @create-gherkin-requirements revise  →  docs/features/<FeatureKey_Name>/functionalGherkinBDD.txt   (Phase 2 starts here; Revision 2 = Gherkin + dev answers)
 Stage 3:  @create-requirement-analysis  →  …/user-stories/<NN>_<Section>/RequirementAnalysis.json/.txt  (once per folder, informed by dev answers)
 Stage 4:  @create-test-cases            →  …/user-stories/<NN>_<Section>/TestCases.csv                  (once per folder)

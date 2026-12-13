@@ -17,7 +17,7 @@ Transform Gherkin user stories into comprehensive, requirements-based test cases
 - `docs/features/<FeatureKey_Name>/RequirementAnalysis.json` — if present, skip RA derivation and use this as the structural framework (produced by `@create-requirement-analysis`)
 
 **Optional dev answers (enriches test steps):**
-- `docs/features/<FeatureKey_Name>/Open-Questions-for-Dev-<TicketKey>-ANSWERED.md` — if present, use the dev's answers to write concrete test data, specific navigation paths, exact `data-test-id` selectors, and precise Playwright assertions instead of vague placeholders. Produced by `@create-dev-questions`, answered through the Stage 2c human approval gate (the user takes the questions to Devin.ai and saves the reply). If `Open-Questions-for-Dev-<TicketKey>.md` exists but this file does not, stop and ask the user before writing test cases; skip only if they explicitly say so.
+- `docs/features/<FeatureKey_Name>/Open-Questions-for-Dev-<TicketKey>-ANSWERED.md` — if present, use the dev's answers to write concrete test data, specific navigation paths, exact `data-test-id` selectors, and precise Playwright assertions instead of vague placeholders. Produced by `@create-dev-questions`, answered through the Stage 2c human approval gate (the user takes the questions to Claude Code / Engineering and saves the reply). If `Open-Questions-for-Dev-<TicketKey>.md` exists but this file does not, stop and ask the user before writing test cases; skip only if they explicitly say so.
 
 > **Two-pass detection:** Before starting, check `docs/features/<FeatureKey_Name>/RequirementAnalysis.json`. If it exists and is valid, run in **two-pass mode** (CSV only). If it does not exist, run in **single-pass mode** (RA + CSV, current behavior).
 

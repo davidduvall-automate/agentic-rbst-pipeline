@@ -1,0 +1,1014 @@
+Source URL: https://epicaisystems.atlassian.net/wiki/spaces/PD/pages/4247093264/LUI+Language+User+Interface+Gherkin+Requirements+Document
+Title: LUI (Language User Interface) Gherkin Requirements Document
+Page ID: 4247093264
+==================================================
+
+Feature: LUI AI Chat
+  As a data management user, administrator, or EpicAISystems support agent
+  I want an AI-powered chat assistant integrated into the application
+  So that I can ask questions about data data, get intelligent answers with charts and tables, manage chat sessions, provide feedback, and administer AI credits and knowledge base content
+
+Background:
+  Given the user is logged into the application
+  And the application is running
+
+# ─── Access & Visibility ───
+
+Scenario 1: AI chat icon is visible for authorized users
+  Given the user has the "AI_USE" permission
+  When the main application layout loads
+  Then the AI chat icon is displayed in the application toolbar
+  And the icon shows a magic staff icon ("mdi-magic-staff")
+  And a tooltip "aiAssistant" is displayed on hover
+
+Scenario 2: AI chat icon is hidden for unauthorized users
+  Given the user does not have the "AI_USE" permission
+  When the main application layout loads
+  Then the AI chat icon is not displayed in the application toolbar
+
+Scenario 3: AI chat icon is hidden when AI chat is disabled for the tenant
+  Given the user has the "AI_USE" permission
+  But AI chat is disabled for the tenant
+  When the main application layout loads
+  Then the AI chat icon is not displayed in the application toolbar
+
+Scenario 4: Open the AI chat window
+  Given the AI chat icon is visible
+  And the chat window is closed
+  When the user clicks the AI chat icon
+  Then the AI chat window opens as a right-side navigation drawer
+  And the drawer header shows the title "New Chat"
+  And the empty state shows suggested prompt buttons
+  And a message input area is displayed at the bottom
+
+Scenario 5: Close the AI chat window
+  Given the AI chat window is open
+  When the user clicks the close button in the drawer header
+  Then the AI chat window closes
+  And the AI chat icon remains visible in the toolbar
+
+Scenario 6: Resize the AI chat window
+  Given the AI chat window is open
+  When the user drags the left edge resize handle
+  Then the drawer width adjusts based on the drag distance
+  And the minimum width is enforced
+  And the maximum width is enforced
+
+# ─── WebSocket Connection ───
+
+Scenario 7: WebSocket connection is established on mount
+  Given the user has the "AI_USE" permission
+  And the AI chat window component is mounted
+  When the component initializes
+  Then a real-time connection to the AI chat service is established
+  And the connection uses the users credentials for authentication
+
+Scenario 8: WebSocket reconnects after disconnection
+  Given the AI chat window is open and connected
+  When the WebSocket connection is lost
+  Then the system attempts to reconnect automatically
+
+Scenario 9: Error displayed on connection loss during active request
+  Given the user has sent a message and is waiting for a response
+  When the WebSocket connection is lost
+  Then the error message "Connection lost" is displayed
+  And the loading state is cleared
+  And the streaming content is cleared
+  And the thinking narrative is cleared
+
+Scenario 10: WebSocket disconnects on component destroy
+  Given the AI chat window is open and connected
+  When the user navigates away or the component is destroyed
+  Then the WebSocket connection is disconnected
+
+# ─── Onboarding ───
+
+Scenario 11: Onboarding is presented to a new user
+  Given the user has the "AI_USE" permission
+  And the AI chat window is open
+  And the user has not completed onboarding
+  And the user has not skipped onboarding
+  When the users AI profile is fetched from the server
+  Then the onboarding panel is displayed
+  And a progress bar shows the current step out of total steps
+  And the first question is displayed with its subtitle
+
+Scenario 12: User answers a multi-select onboarding question
+  Given the onboarding panel is displayed
+  And the current question is "Welcome! What's your role?" with input type "multi_select"
+  When the user selects "Data Manager"
+  And the user selects "Operations"
+  Then both options are visually highlighted as selected
+  And the "Continue" button becomes enabled
+
+Scenario 13: User answers a single-select onboarding question
+  Given the onboarding panel is displayed
+  And the current question has input type "single_select"
+  When the user selects an option
+  Then only that one option is highlighted as selected
+  And any previously selected option is deselected
+  And the "Continue" button becomes enabled
+
+Scenario 14: Selecting "Other" reveals a custom-answer text input
+  Given the onboarding panel is displayed
+  And the current question allows an "Other" option
+  When the user selects the "Other" chip
+  Then a text input appears for the user to type a custom answer
+
+Scenario 15: Typing a custom "Other" answer saves it for the question
+  Given the "Other" text input is displayed for the current question
+  When the user types "Safety Coordinator"
+  Then the custom answer is saved for that question
+
+Scenario 16: Navigating back to a previous onboarding step preserves answers
+  Given the onboarding panel is on step 2 of 4
+  When the user clicks the "Back" button
+  Then the panel shows step 1
+  And the user's previously selected answers for step 1 are preserved
+
+Scenario 17: Navigating forward to the next onboarding step preserves answers
+  Given the onboarding panel is on step 1 after navigating back
+  When the user clicks "Continue"
+  Then the panel shows step 2
+  And the user's previously selected answers for step 2 are preserved
+
+Scenario 18: User completes onboarding
+  Given the onboarding panel is on the last step
+  And the user has provided an answer for the current step
+  When the user clicks the "Finish" button
+  Then a loading indicator is displayed
+  And the onboarding answers are sent to the server
+  And the onboarding panel closes
+  And a personalized welcome message is displayed in the chat
+  And suggested prompts are updated based on the users profile
+
+Scenario 19: User skips onboarding
+  Given the onboarding panel is displayed
+  When the user clicks the "Skip" button
+  Then the onboarding panel closes immediately
+  And no welcome message is injected
+  And default suggested prompts are displayed
+
+Scenario 20: User edits preferences after onboarding
+  Given the user has previously completed onboarding
+  When the user triggers the "Edit Preferences" action
+  Then the onboarding flow is reset
+  And the onboarding panel is displayed again with previous answers cleared
+
+Scenario 21: Onboarding questions include role, interests, use case, and help needed
+  Given the onboarding flow is displayed
+  When the user views the onboarding steps
+  Then step 1 asks "Welcome! What's your role?" with options including "Data Manager", "Maintenance Technician", "Finance / Accounting", "Operations", "Dispatcher", "Executive / Leadership"
+  And step 2 asks "What areas are you most interested in?" with options including "Work Orders", "Air Conditioning Management", "Asset Management", "Preventive Maintenance", "Materials & Inventory", "Reporting & Analytics", "Vendor Management"
+  And step 3 asks "How do you primarily use the data system?" with options including "Managing day-to-day operations", "Strategic planning & budgeting", "Troubleshooting issues", "Compliance & regulatory reporting"
+  And step 4 asks "What would you most like help with?" with options including "Finding data quickly", "Understanding trends", "Reducing home downtime", "Controlling costs", "Automating reports"
+
+Scenario 22: Suggested prompts are personalized after onboarding
+  Given the user completed onboarding with interest "fuel_management"
+  When the chat displays the empty state
+  Then suggested prompts include "Air Conditioning consumption trend for the last 6 months"
+  And suggested prompts include "Which homes have the highest air conditioning cost this month?"
+  And suggested prompts include "Show me air conditioning efficiency by home type"
+
+# ─── Messaging ───
+
+Scenario 23: Send a message using the send button
+  Given the AI chat window is open
+  And the WebSocket connection is established
+  And the user has typed "Show total assets by facility" in the message input
+  When the user clicks the send button
+  Then the users message appears in the chat as a right-aligned blue bubble
+  And the message input is cleared
+  And a loading indicator is displayed
+  And a session ID is generated if one does not exist
+  And the message is sent to the server with the current session and user context
+
+Scenario 24: Send a message using the Enter key
+  Given the user has typed "How many work orders are open?" in the message input
+  When the user presses Enter (without Shift)
+  Then the message is sent
+  And the users message appears in the chat
+
+Scenario 25: Add a new line using Shift+Enter
+  Given the user has typed "First line" in the message input
+  When the user presses Shift+Enter
+  Then a new line is added to the message input
+  And the message is not sent
+
+Scenario 26: Send button is disabled when input is empty
+  Given the message input is empty
+  When the message input area renders
+  Then the send button is disabled
+
+Scenario 27: Send button is disabled while loading
+  Given the user has sent a message
+  And the system is loading a response
+  When the message input area renders
+  Then the send button is disabled
+  And the user cannot send another message
+
+Scenario 28: Use a suggested prompt
+  Given the chat is in the empty state with suggested prompts displayed
+  When the user clicks the suggested prompt "Show total assets by facility this month"
+  Then the text "Show total assets by facility this month" is placed in the message input
+
+Scenario 29: Receive an AI assistant response
+  Given the user has sent a message
+  When the server returns an assistant response
+  Then the assistant message appears as a left-aligned bubble with a border
+  And the message content is rendered as Markdown with HTML sanitization
+  And a timestamp is displayed below the message
+  And the loading indicator is cleared
+  And the chat scrolls to the bottom
+
+Scenario 30: Display streaming tokens during response generation
+  Given the user has sent a message
+  When the server begins streaming tokens
+  Then a streaming bubble appears showing the tokens as they arrive
+  And the content updates in real time as new tokens are received
+  And the chat auto-scrolls if the user is near the bottom
+
+Scenario 31: Clear streaming content between reasoning and final answer
+  Given the server is streaming tokens that represent internal LLM reasoning
+  When the server sends a content-clear signal separating reasoning from the final answer
+  Then the streaming content is cleared
+  And subsequent tokens represent the final answer
+
+Scenario 32: Display agent status updates as chips
+  Given the user has sent a message
+  When the server sends agent status updates (e.g., "Looking up schema", "Running query")
+  Then compact status chips appear below the thinking indicator
+  And each chip has an appropriate icon based on its content
+  And a maximum of 4 chips are displayed at a time
+  And older chips are removed when new ones arrive
+
+Scenario 33: Display thinking narrative
+  Given the user has sent a message
+  When the server sends status updates with "thinking" status
+  Then a thinking indicator with animated dots is displayed
+  And the thinking narrative text accumulates below the dots
+
+Scenario 34: A completed message with thinking content shows a collapsible thought block
+  Given an assistant message has been received
+  And the message includes thinking content
+  When the message renders in the chat
+  Then a collapsible "Thought for X seconds" section is displayed above the message
+
+Scenario 35: Expanding the thought section reveals the thinking content
+  Given a message's thought section is collapsed
+  When the user clicks the thought section header
+  Then the thinking content is expanded and visible
+
+Scenario 36: Collapsing the thought section hides the thinking content
+  Given a message's thought section is expanded
+  When the user clicks the thought section header again
+  Then the thinking content is collapsed
+
+Scenario 37: Cancel an in-flight AI request
+  Given the user has sent a message and is waiting for a response
+  When the user triggers the cancel action
+  Then the cancel signal is sent to the server
+  And token streaming stops
+  And credit consumption for incomplete requests is halted
+
+Scenario 38: Display error alert on failed response
+  Given the user has sent a message
+  When the server returns an error
+  Then an error alert is displayed in the chat area
+  And the loading indicator is cleared
+  And the streaming content is cleared
+
+# ─── Intent Classification & Agent Routing ───
+
+Scenario 39: Data query is routed to the Reporting agent
+  Given the user sends the message "Show total assets by facility"
+  When the orchestrator classifies the intent
+  Then the message is routed to the "reporting" agent
+  And the reporting agent uses tools to query the data database
+  And the response may include chart data, table data, or both
+
+Scenario 40: Knowledge base question is routed to the Knowledge Base agent
+  Given the user sends the message "How do I set up preventive maintenance schedules?"
+  When the orchestrator classifies the intent
+  Then the message is routed to the "knowledge_base" agent
+  And the knowledge base agent searches help documentation
+  And the response includes source references
+
+Scenario 41: General conversation is routed to the General handler
+  Given the user sends the message "Hello, what can you help me with?"
+  When the orchestrator classifies the intent
+  Then the message is routed to the "general" agent
+  And the response is a conversational reply
+
+Scenario 42: Knowledge base vector probe overrides general classification
+  Given the user sends a message that the LLM classifies as "general"
+  But the knowledge base vector search returns results with a relevance score above 0.6
+  When the orchestrator evaluates the classification
+  Then the classification is overridden to "knowledge_base"
+  And the knowledge base agent handles the query
+
+Scenario 43: Reporting classification is never overridden by KB probe
+  Given the user sends a message that the LLM classifies as "reporting"
+  And the knowledge base vector search also returns strong matches
+  When the orchestrator evaluates the classification
+  Then the classification remains "reporting"
+  And the reporting agent handles the query
+
+Scenario 44: Ambiguous follow-up retains context from prior turns
+  Given the user previously asked "Show me air conditioning costs by home"
+  And the reporting agent generated a chart
+  When the user sends "Now break it down by month"
+  Then the orchestrator uses recent conversation context for classification
+  And the message is routed to the "reporting" agent
+
+Scenario 45: Conversation history is maintained across turns
+  Given the user has had a multi-turn conversation
+  When the orchestrator processes a new message
+  Then the conversation context from prior turns informs the response
+  And a sliding window of recent messages is retained for context
+
+# ─── Data Visualization — Charts ───
+
+Scenario 46: Display a bar chart in the chat
+  Given the user asks "Show total assets by facility"
+  When the reporting agent returns chart data with chartType "bar"
+  Then a bar chart is rendered inline within the assistant message bubble
+  And the chart displays labels on the x-axis and data values on the y-axis
+  And the chart uses a default color palette
+  And a legend is displayed at the top of the chart
+
+Scenario 47: Display a line chart in the chat
+  Given the user asks "Air Conditioning consumption trend for the last 6 months"
+  When the reporting agent returns chart data with chartType "line"
+  Then a line chart is rendered inline within the assistant message bubble
+
+Scenario 48: Display a pie chart in the chat
+  Given the user asks "Show work order distribution by status"
+  When the reporting agent returns chart data with chartType "pie"
+  Then a pie chart is rendered inline within the assistant message bubble
+
+Scenario 49: Display a dual-axis chart
+  Given a dataset is assigned to the secondary y-axis
+  When the reporting agent returns chart data with multiple datasets
+  Then the chart renders with two y-axes
+  And the primary axis is on the left
+  And the secondary axis is on the right with no overlapping grid lines
+
+Scenario Outline 50: Chart type mapping
+  Given the reporting agent returns chart data with chartType <input_type>
+  When the chart component renders
+  Then the chart is rendered as a <rendered_type> chart
+
+  Examples:
+    | input_type | rendered_type |
+    | bar        | bar           |
+    | line       | line          |
+    | pie        | pie           |
+    | doughnut   | doughnut      |
+    | donut      | doughnut      |
+    | area       | line          |
+    | scatter    | scatter       |
+
+Scenario 51: Opening a chart in fullscreen mode
+  Given a chart is displayed in the chat
+  When the user clicks the fullscreen icon on the chart
+  Then a fullscreen dialog opens showing the chart
+  And the chart fills the available space
+  And a close button is displayed in the toolbar
+
+Scenario 52: Closing a fullscreen chart dialog
+  Given a chart is displayed in fullscreen mode
+  When the user clicks the close button
+  Then the fullscreen dialog closes
+
+Scenario 53: Chart uses default color palette when none provided
+  Given the reporting agent returns chart data without explicit colors
+  When the chart is rendered
+  Then the chart uses the default color palette
+  And colors cycle through the palette for datasets exceeding the palette size
+
+# ─── Data Visualization — Tables ───
+
+Scenario 54: Display a data table in the chat
+  Given the user asks "List homes due for service"
+  When the reporting agent returns table data with columns and rows
+  Then a data grid is rendered inline within the assistant message bubble
+  And columns are displayed with their labels as headers
+  And rows display the data values
+  And the "id" column is hidden from the visible columns
+
+Scenario 55: Table supports filtering
+  Given a data table is displayed in the chat
+  When the user applies a column filter
+  Then the table rows are filtered according to the filter criteria
+
+Scenario 56: Table supports exporting
+  Given a data table is displayed in the chat
+  When the user views the table toolbar
+  Then an export to spreadsheet button is available
+  And an export to PDF button is available
+
+Scenario 57: Table displays metadata footer
+  Given the reporting agent returns table data with metadata
+  When the table is displayed
+  Then a footer shows the metadata description
+  And the footer shows "X of Y records" when a total count is provided
+
+Scenario 58: Opening a table in fullscreen mode
+  Given a data table is displayed in the chat
+  When the user clicks the fullscreen icon on the table
+  Then a fullscreen dialog opens showing the table
+  And the fullscreen table includes pagination with options for 10, 25, 50, and 100 items per page
+  And the search panel is visible in fullscreen mode
+
+Scenario 59: Closing a fullscreen table dialog
+  Given a data table is displayed in fullscreen mode
+  When the user clicks the close button
+  Then the fullscreen dialog closes
+
+Scenario 60: Table supports remote operations when search request is provided
+  Given the reporting agent returns table data with a search request and tenant ID
+  When the table loads data
+  Then the table fetches data remotely
+  And grid-level filters are merged with the saved query filters
+
+Scenario 61: Cell values are formatted according to column format
+  Given a data table has columns with format definitions (e.g., currency, date, number)
+  When the table is rendered
+  Then each cell value is formatted according to its columns format specification
+  And numeric columns are right-aligned
+
+# ─── Knowledge Base Responses ───
+
+Scenario 62: Display knowledge base source references
+  Given the user asks a question answered by the knowledge base agent
+  When the assistant response includes knowledge base sources
+  Then a "Sources" section is displayed below the message text
+  And each source shows its title
+
+Scenario 63: Source reference with a URL link
+  Given an assistant message has a knowledge base source with a URL
+  When the source is displayed
+  Then the source title is a clickable link
+  And the link opens in a new browser tab
+
+Scenario 64: Source reference with a section label
+  Given an assistant message has a knowledge base source with a section
+  When the source is displayed
+  Then the section label is shown alongside the source title
+
+Scenario 65: Source reference without a URL
+  Given an assistant message has a knowledge base source without a URL
+  When the source is displayed
+  Then the source title is displayed as plain text (not a link)
+
+# ─── Pin to Dashboard ───
+
+Scenario 66: Open pin-to-dashboard dialog for a chart
+  Given a chart is displayed in the chat
+  And the chart has associated aggregation request metadata
+  When the user clicks the "Save Widget" button on the chart
+  Then the pin-to-dashboard dialog opens
+  And the widget title is pre-filled with the charts metadata description
+  And the widget type is set to "chart"
+
+Scenario 67: Open pin-to-dashboard dialog for a table
+  Given a data table is displayed in the chat
+  When the user clicks the "Save Widget" button on the table
+  Then the pin-to-dashboard dialog opens
+  And the widget title is pre-filled with the tables metadata description
+  And the widget type is set to "table"
+
+Scenario 68: Save a widget to the dashboard
+  Given the pin-to-dashboard dialog is open
+  And the user has entered a widget title "data asset by Facility"
+  When the user clicks the "Save Widget" button
+  Then the widget is saved to the dashboard
+  And a success confirmation is displayed with the message "Widget saved"
+  And the dialog shows a "Done" button
+
+Scenario 69: Widget title is required
+  Given the pin-to-dashboard dialog is open
+  When the user leaves the widget title empty
+  Then the "Save Widget" button is disabled
+
+Scenario 70: Chart without aggregation metadata cannot be pinned
+  Given a chart is displayed in the chat
+  But the chart does not have associated aggregation request metadata
+  When the user clicks the "Save Widget" button on the chart
+  Then a snackbar message displays "Cannot pin this chart"
+
+Scenario 71: Dashboard widget loads chart data
+  Given a chart widget has been saved to the dashboard
+  When the dashboard loads the widget
+  Then the widget fetches its saved configuration
+  And the widget runs the saved aggregation request
+  And the chart is rendered within the dashboard tile
+  And the widget title is displayed above the chart
+
+Scenario 72: Dashboard widget loads table data
+  Given a table widget has been saved to the dashboard
+  When the dashboard loads the widget
+  Then the widget fetches its saved configuration
+  And the table is rendered within the dashboard tile with remote data fetching
+  And the widget title is displayed above the table
+
+Scenario 73: Dashboard widget respects facility filter
+  Given a dashboard widget is displayed
+  When the user changes the active facility
+  Then the widget re-fetches data with the new facility filter applied
+
+Scenario 74: Dashboard widget fullscreen mode
+  Given a dashboard widget is displayed
+  When the user clicks the fullscreen button on the widget
+  Then the widget expands to a fullscreen dialog
+  And the chart or table fills the available space
+
+# ─── Session Management ───
+
+Scenario 75: View session list
+  Given the user has previous chat sessions
+  When the user clicks the session title area in the header
+  Then the session list panel slides open
+  And a search field is displayed
+  And sessions are listed with their title and date
+  And the active session is highlighted
+
+Scenario 76: Search sessions
+  Given the session list panel is open
+  And sessions exist with titles "Data Report Q1", "Air Conditioning Analysis", "Work Order Review"
+  When the user types "Air Conditioning" in the search field
+  Then only the "Air Conditioning Analysis" session is displayed
+
+Scenario 77: Load a previous session
+  Given the session list panel is open
+  When the user clicks on a session
+  Then the chat switches to the selected session
+  And the sessions messages are loaded and displayed
+  And each assistant message is rendered as Markdown
+  And the chat scrolls to the bottom
+  And the session consumption is fetched and displayed
+
+Scenario 78: Start a new chat session
+  Given the user is in an active session
+  When the user clicks the "New Chat" button in the header
+  Then a new session is created
+  And the message history is cleared
+  And the message input is cleared
+  And the agent status chips are cleared
+  And the empty state with suggested prompts is displayed
+
+Scenario 79: Starting a session rename shows an editable title field
+  Given the session list panel is open
+  When the user clicks the rename icon on a session
+  Then the session title becomes an editable text field
+  And the current title is pre-filled
+
+Scenario 80: Confirming a session rename updates the title
+  Given a session's title field is editable and pre-filled
+  When the user types a new title "Q2 Data Report" and presses Enter or clicks the confirm icon
+  Then the rename request is sent to the server
+  And the session title updates to "Q2 Data Report"
+
+Scenario 81: Cancel a rename
+  Given the user is renaming a session
+  When the user clicks the cancel icon or presses Escape
+  Then the rename is cancelled
+  And the original title is restored
+
+Scenario 82: Delete a session
+  Given the session list panel is open
+  When the user clicks the delete icon on a session
+  Then the delete request is sent to the server
+  And the session is removed from the session list
+
+Scenario 83: Session title is auto-generated
+  Given the user sends the first message in a new session
+  When the assistant responds
+  Then the server generates an AI-powered title for the session
+  And the session title updates automatically in the session list
+
+Scenario 84: Session title fallback to first user message
+  Given the user is in a new session
+  And the session does not yet have a server-generated title
+  When the user views the session header
+  Then the session title displays the first 50 characters of the first user message followed by "..."
+
+Scenario 85: Session dates are formatted contextually
+  Given the session list panel is open
+  And sessions exist from today, yesterday, last week, last month, and last year
+  When the user views the session list
+  Then today's sessions display the time (e.g., "14:30")
+  And yesterday's sessions display "Yesterday"
+  And sessions within the last 7 days display the weekday and date (e.g., "Wed, Jul 9")
+  And older sessions within the current year display the month and day (e.g., "Jul 9")
+  And sessions from a previous year display the full date (e.g., "Jul 9, 2024")
+
+# ─── User Feedback ───
+
+Scenario 86: Provide positive feedback
+  Given an assistant message is displayed with no feedback set
+  When the user clicks the thumbs-up button on the message
+  Then the feedback is recorded as "positive"
+  And the feedback is sent to the server
+  And the thumbs-up button is visually active
+
+Scenario 87: Provide negative feedback
+  Given an assistant message is displayed with no feedback set
+  When the user clicks the thumbs-down button on the message
+  Then the feedback is recorded as "negative"
+  And a comment input appears below the message
+
+Scenario 88: Submit a negative feedback comment
+  Given the user has provided negative feedback
+  And the comment input is displayed
+  When the user types "The data shown was for the wrong facility"
+  And clicks the submit comment button
+  Then the comment is submitted along with the negative feedback
+  And the comment input is hidden
+
+Scenario 89: Dismiss negative feedback comment without typing
+  Given the user has provided negative feedback
+  And the comment input is displayed
+  When the user clicks the dismiss button
+  Then the negative feedback is submitted without a comment
+  And the comment input is hidden
+
+Scenario 90: Toggle feedback off
+  Given the user has previously set positive feedback on a message
+  When the user clicks the thumbs-up button again
+  Then the feedback is cleared
+  And the thumbs-up button is no longer visually active
+
+Scenario 91: Feedback includes the preceding user query
+  Given the user asked "Show me air conditioning costs" and received an assistant response
+  When the user provides feedback on the assistant response
+  Then the feedback submission includes the query "Show me air conditioning costs"
+
+# ─── Credit Management & Rate Limiting ───
+
+Scenario 92: Display session consumption
+  Given the user is in an active session with previous messages
+  When the session consumption data is available
+  Then a consumption bar is displayed above the message input
+  And it shows the credits consumed (formatted to 2 decimal places)
+  And it shows the total tokens used (formatted with locale separators)
+
+Scenario 93: Session consumption updates after each response
+  Given the user sends a message and receives a response
+  When the response includes inline usage data
+  Then the session consumption is updated incrementally
+  And the credits consumed and token counts increase by the responses usage amounts
+
+Scenario 94: Display low credit warning
+  Given the users remaining credits are between 10% and 20% of the credit limit
+  When the credit summary is fetched
+  Then a warning alert displays "Credits are running low (X%)"
+  And the alert is dismissible
+
+Scenario 95: Display critical credit warning
+  Given the users remaining credits are 10% or less of the credit limit
+  When the credit summary is fetched
+  Then an error alert displays "Credits are critically low (X credits remaining)"
+  And the alert is dismissible
+
+Scenario 96: Display credit exhausted banner
+  Given the user has no remaining credits
+  When the server emits a "credit_limit_exceeded" event
+  Then an error alert displays a credit limit reached message
+  And the message inputs send button is disabled
+  And the user cannot send new messages
+
+Scenario 97: Exhausted banner includes a Manage Credits button for billing admins
+  Given the user has the "ADMIN_BILLING" permission
+  And the credit limit has been reached
+  When the exhausted banner renders
+  Then the banner includes a "Manage Credits" button
+
+Scenario 98: Clicking Manage Credits navigates to the AI Consumption admin screen
+  Given the exhausted banner is displaying a "Manage Credits" button
+  When the user clicks "Manage Credits"
+  Then the chat window closes
+  And the user is navigated to the AI Consumption admin screen
+
+Scenario 99: Non-admin sees a generic exhausted message
+  Given the user does not have the "ADMIN_BILLING" permission
+  And the credit limit has been reached
+  When the exhausted banner renders
+  Then the exhausted banner displays a message to contact their administrator
+
+Scenario 100: Rate limit exceeded
+  Given the user sends messages rapidly
+  When the server emits a "rate_limit_exceeded" event
+  Then an error message is displayed in the chat
+  And the loading indicator is cleared
+  And the streaming content is cleared
+
+Scenario 101: Credit summary refreshes after each AI response
+  Given the user sends a message and receives a response
+  When the response is processed
+  Then the tenant-wide credit summary is re-fetched
+  And the warning banner updates to reflect the new balance
+
+Scenario 102: Credit balance is checked before processing
+  Given the user sends a message
+  When the server receives the message
+  Then the users credit balance is checked before AI processing begins
+  And if the user has insufficient credits the server emits "credit_limit_exceeded"
+
+Scenario 103: Concurrent request cap per tenant
+  Given a tenant has 10 in-flight AI requests
+  When an 11th request is submitted by any user in that tenant
+  Then the request is rejected
+  And a rate limit error is returned to the client
+
+# ─── Admin: Consumption & Credit Management ───
+
+Scenario 104: View usage tab with company totals
+  Given the user has the "ADMIN_BILLING" permission
+  And the user navigates to the AI Consumption admin screen
+  And the Usage tab is active
+  When the usage data loads for the current month
+  Then a "Company Totals" panel displays credits consumed, a credits used progress bar, request count, and total tokens
+
+Scenario 105: Navigate between months on usage tab
+  Given the Usage tab is active and showing the current month
+  When the user clicks the left arrow to go to the previous month
+  Then the usage data reloads for the previous month
+  And the month label updates (e.g., "March 2025")
+  And the "next month" arrow is enabled
+
+Scenario Outline 106: Credit usage progress bar changes color by threshold
+  Given the Usage tab is active
+  When credit usage is <usage_percent> of the limit
+  Then the progress bar color is <color_name>
+
+  Examples:
+    | usage_percent | color_name |
+    | 50%           | primary    |
+    | 85%           | warning    |
+    | 100%          | error      |
+
+Scenario 107: View per-user breakdown
+  Given the Usage tab is active
+  When the user scrolls to the "Per User Breakdown" panel
+  Then the panel displays a data grid with columns: User ID, Credits, Requests, Total Tokens, Share
+  And the grid is sorted by credits consumed descending
+  And each row shows a share percentage bar
+
+Scenario 108: Navigate to user detail from breakdown
+  Given the per-user breakdown grid is displayed
+  When the user clicks on a row
+  Then the application navigates to that users profile screen
+  And the AI Consumption tab is pre-selected
+
+Scenario 109: View credit management tab — credit balance
+  Given the user navigates to the Credit Management tab
+  When the credit data loads
+  Then the "Credit Balance" panel shows remaining credits and total credits
+  And if Maxio billing is enabled, the Maxio balance is also displayed
+
+Scenario 110: Grant credits (support agent or Maxio enabled)
+  Given the Credit Management tab is active
+  And the user is a support agent or Maxio billing is enabled
+  When the user enters "500" in the credits field
+  And enters "Monthly top-up" in the memo field
+  And clicks the "Grant Credits" button
+  Then the credits are granted
+  And a success snackbar displays "Credits granted: 500.00, Total: 1,500.00"
+  And the credit balance refreshes
+  And the chat windows credit-exhausted state is cleared if it was set
+
+Scenario 111: Grant credits — memo is required
+  Given the grant credits form is displayed
+  When the user leaves the memo field empty
+  Then the "Grant Credits" button is disabled
+
+Scenario 112: Contact support message when Maxio is off and user is not support
+  Given the user is not a support agent
+  And Maxio billing is not enabled
+  When the Credit Management tab loads
+  Then a "Contact support to grant credits" message is displayed instead of the grant form
+
+Scenario 113: Configure auto-recharge (Maxio enabled)
+  Given Maxio billing is enabled
+  And the Credit Management tab is active
+  When the user enables the auto-recharge toggle
+  And sets trigger threshold to "20"
+  And sets recharge amount to "100"
+  And sets monthly cap to "500"
+  And clicks "Save Auto-Recharge Config"
+  Then the auto-recharge configuration is saved
+  And a success snackbar is displayed
+
+Scenario 114: View transaction history (Maxio enabled)
+  Given Maxio billing is enabled
+  When the Credit Management tab renders
+  Then a "Transaction History" panel displays a data grid with columns: Allocation ID, Credits, Memo
+
+Scenario 115: View credit grant log (Maxio disabled)
+  Given Maxio billing is not enabled
+  When the Credit Management tab renders
+  Then a "Credit Grant Log" panel displays a data grid with columns: Date, Credits, Previous Balance, New Balance, Granted By, Memo
+
+Scenario 116: Bill customer via Maxio toggle
+  Given Maxio billing is enabled
+  And the grant credits form is displayed
+  When the user toggles on "Bill Customer via Maxio"
+  And submits the grant
+  Then the credit grant is billed to the customer through Maxio integration
+
+# ─── Admin: Feedback Evaluation Dashboard ───
+
+Scenario 117: Access restriction for non-support agents
+  Given the user is not an EpicAISystems support agent
+  When the user navigates to the AI Evaluation Dashboard
+  Then a warning alert displays "This dashboard is only available to EpicAISystems support agents"
+  And no dashboard data is loaded
+
+Scenario 118: View KPI summary cards
+  Given the user is an EpicAISystems support agent
+  When the user navigates to the AI Evaluation Dashboard
+  Then the dashboard loads with a 30-day scope
+  And KPI cards display: Satisfaction Rate (percentage), Hallucination Rate (percentage), Total Queries (count), and Unreviewed (count)
+
+Scenario 119: View secondary metrics
+  When the user navigates to the AI Evaluation Dashboard
+  Then secondary metric cards display: Self-Corrections count, Timeouts count, and Errors count
+
+Scenario 120: View top failed entities and fields
+  When the user navigates to the AI Evaluation Dashboard
+  Then a "Top Failed Entities" panel shows entity names and failure counts with horizontal bar charts
+  And a "Top Failed Fields" panel shows field names and failure counts with horizontal bar charts
+
+Scenario 121: Toggle between tenant and global scope
+  Given the dashboard is displaying tenant-scoped data
+  When the user clicks the "All Tenants" toggle
+  Then the dashboard reloads with global-scoped data
+  And all KPI cards and triage items update accordingly
+
+Scenario 122: Change date range
+  Given the dashboard is displaying 30-day data
+  When the user clicks the "7d" button
+  Then the dashboard reloads with 7-day scoped data
+  And all KPI cards and charts update accordingly
+
+Scenario 123: View triage queue
+  When the user navigates to the AI Evaluation Dashboard
+  Then a "Triage Queue" grid displays unreviewed feedback items
+  And the grid has columns: Date, User Query, Outcome, Entity, Error, User Comment, Actions
+  And the grid is sorted by date descending
+  And the unreviewed count badge is shown next to the section title
+
+Scenario Outline 124: Outcome labels and colors in triage
+  Given the triage queue contains an item with outcome <outcome>
+  When the user views the triage queue
+  Then the outcome chip displays label <label> with color <color>
+
+  Examples:
+    | outcome                | label          | color          |
+    | positive               | Positive       | success        |
+    | negative               | Negative       | error          |
+    | field_validation_error | Hallucination  | deep-orange    |
+    | self_correction        | Self-Corrected | amber darken-2 |
+    | timeout                | Timeout        | blue-grey      |
+    | error                  | Error          | red darken-3   |
+
+Scenario 125: Opening the review dialog for a triage item
+  Given the triage queue has unreviewed items
+  When the user clicks "Review" on a triage item
+  Then a review dialog opens showing the original user query
+  And a text area for review notes is available
+  And a checkbox "Resolved via Knowledge Base entry" is available
+
+Scenario 126: Submitting a triage item review
+  Given the review dialog is open for a triage item
+  When the user types notes and clicks "Mark Reviewed"
+  Then the review is submitted to the server
+  And a success snackbar displays "Feedback marked as reviewed"
+  And the dashboard data reloads
+
+Scenario 127: Opening the Add Document dialog from a triage item
+  Given the triage queue has unreviewed items
+  When the user clicks "+ KB" on a triage item
+  Then the Add Document dialog opens
+  And the title is pre-filled with "KB: [first 80 characters of query]"
+  And the content is pre-filled with the user query, error message, and user comment
+
+Scenario 128: Saving a KB entry from a triage item marks it resolved
+  Given the Add Document dialog is open from a triage item
+  When the user completes and saves the KB entry
+  Then the associated feedback item is automatically marked as "Resolved via Knowledge Base"
+  And the dashboard data reloads
+
+# ─── Admin: Knowledge Base Management ───
+
+Scenario 129: View tenant-scoped documents
+  Given the user navigates to the Knowledge Base admin screen
+  When the Knowledge Base screen loads
+  Then the document grid displays tenant-specific documents
+  And each row shows: Title, Type, Chunks, Tags, Source URL, Refresh status, Created date, Actions
+
+Scenario 130: A tenant/global scope toggle is available to support agents
+  Given the user is an EpicAISystems support agent
+  When the user is on the Knowledge Base admin screen
+  Then a scope toggle is displayed with "Tenant" and "Global" options
+
+Scenario 131: Selecting Global scope reloads the document grid
+  Given the user is an EpicAISystems support agent viewing the scope toggle
+  When the user selects "Global"
+  Then the grid reloads to show documents visible to all tenants
+  And a label displays "Documents visible to all tenants"
+
+Scenario 132: Opening the Add Document dialog
+  Given the user is on the Knowledge Base admin screen
+  When the user clicks the "Add Document" button
+  Then the Add Document dialog opens
+  And the user can provide document details
+
+Scenario 133: Saving a new document refreshes the grid
+  Given the Add Document dialog is open with document details provided
+  When the document is saved
+  Then the document grid reloads with the new entry
+
+Scenario Outline 134: Document type chips display with appropriate icons
+  Given the document grid contains a document of type <type>
+  When the user views the document grid
+  Then the type chip displays icon <icon> with color <color>
+
+  Examples:
+    | type     | icon                           | color         |
+    | playbook | mdi-book-play                  | indigo        |
+    | podcast  | mdi-microphone                 | deep-purple   |
+    | guide    | mdi-book-open-page-variant     | teal          |
+    | faq      | mdi-frequently-asked-questions | blue-grey     |
+    | custom   | mdi-file-document-edit         | brown         |
+    | web      | mdi-web                        | cyan darken-2 |
+
+Scenario 135: Preview document chunks
+  Given a non-sitemap document exists in the grid
+  When the user clicks the preview (eye) icon
+  Then the chunk preview dialog opens
+  And the documents text chunks are displayed
+
+Scenario 136: Refresh a document from its source URL
+  Given a document with a source URL exists in the grid
+  When the user clicks the refresh icon
+  Then the system re-fetches the content from the source URL
+  And if the content changed, the chunks are regenerated and a success message displays "Refreshed: X chunks generated"
+  And if the content is unchanged, a message displays "Content unchanged — no update needed"
+
+Scenario 137: Refresh shows last fetched date or error
+  Given a document with a source URL exists
+  When the user views the document grid
+  Then the Refresh column shows the date of the last successful fetch
+  And if the last fetch had an error, a red error icon is displayed with the error message as a tooltip
+
+Scenario 138: Deleting a document prompts for confirmation
+  Given a non-sitemap document exists in the grid
+  When the user clicks the delete icon
+  Then a delete confirmation dialog appears
+
+Scenario 139: Confirming document deletion removes it
+  Given a delete confirmation dialog is open for a document
+  When the user confirms the deletion
+  Then the document is deleted
+  And a success snackbar displays "Source deleted"
+  And the document grid reloads
+
+Scenario 140: Deleting a sitemap prompts for confirmation with a page count warning
+  Given a sitemap document with 15 pages exists in the grid
+  When the user clicks the delete icon
+  Then a delete confirmation dialog appears with the message "This will delete all 15 pages and their chunks. This action cannot be undone."
+
+Scenario 141: Confirming sitemap deletion removes it and all its pages
+  Given a delete confirmation dialog is open for a sitemap with 15 pages
+  When the user confirms the deletion
+  Then the sitemap and all its pages are deleted
+  And a success snackbar displays "Sitemap and 15 pages deleted"
+  And the document grid reloads
+
+Scenario 142: Global document operations use global API endpoints
+  Given the user is an EpicAISystems support agent
+  And the scope is set to "Global"
+  When the user refreshes, deletes, or adds a document
+  Then the global API endpoints are used instead of tenant-scoped endpoints
+
+## Non-Functional Notes
+- **[Scenario 7]** Original pitch specified: connection to "/ai/chat" namespace; transport set to "websocket"; reconnection enabled with maximum of 10 attempts. These are internal configuration details stripped from the functional scenario.
+- **[Scenario 8]** Original pitch specified: reconnection delay starts at 1 second; maximum reconnection delay is 30 seconds; randomization factor of 0.5 applied to prevent thundering herd. These are retry/backoff configuration values stripped from the functional scenario.
+- **[Scenario 10]** Original pitch specified: "all registered callbacks are cleared" on component destroy. Internal memory cleanup detail stripped.
+- **[Scenario 23]** Original pitch specified the message is sent "with the session ID, tenant ID, facility ID, and user ID." These are internal API parameter names, rewritten as "current session and user context."
+- **[Scenario 31]** Original pitch described a "null token signal" as the server mechanism for separating LLM reasoning from the final answer. "Null token signal" is an internal streaming protocol detail, rewritten as "content-clear signal."
+- **[Scenario 37]** Original pitch specified: "the server aborts all in-flight LangGraph invocations for this socket." LangGraph is an internal framework name stripped from the functional scenario.
+- **[Scenario 44]** Original pitch specified the orchestrator uses "the last 6 messages for context-aware classification." The specific message count is internal configuration, rewritten as "recent conversation context."
+- **[Scenario 45]** Original pitch specified: "only the latest user message is sent to the graph"; "the checkpointer maintains the prior conversation history"; "a sliding window retains the most recent 20 messages in the checkpoint." These are internal graph/checkpoint architecture details. Scenario rewritten to observable behavior only.
+- **[Scenario 49]** Original pitch specified the internal dataset property "yAxisID: 'y1'" as the secondary y-axis assignment mechanism. Internal data structure key stripped.
+- **[Scenario 51]** Original pitch specified "maintainAspectRatio set to false" in fullscreen mode. Internal Chart.js configuration option stripped.
+- **[Scenario 53]** Original pitch specified exact hex color palette: "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16". Also specified "colors cycle for datasets exceeding 8 entries." Palette values and exact threshold are design/configuration details.
+- **[Scenario 60]** Original pitch named "ReportingService API" as the internal service for remote table data fetching. Internal service name stripped.
+- **[Scenario 68, 71, 72]** Original pitch named "ReportingService API" as the internal service for widget creation and definition fetching. Internal service name stripped.
+- **[Scenario 86]** Original pitch specified feedback is sent "via WebSocket" and "also submitted to the REST API" (dual-submit mechanism). Internal transport and API details stripped.
+- **[Scenario 102]** Original pitch specified "AI credits are reserved atomically before the orchestrator begins processing" and "reserved credits are refunded if the request fails." Atomicity and refund semantics are internal transaction details stripped from the functional scenario.
+- **[Scenarios 1, 3]** Raw "AI chat feature flag is enabled/disabled for the tenant" and "the tenant's company configuration has AI enabled" idioms removed. Scenario 1 (happy path) drops both lines entirely — the "AI_USE" permission alone is the observable precondition and no assertion in that scenario depends on the flag's state (Pattern 1a). Scenario 3 explicitly tests the disabled state, so it keeps a softened "AI chat is disabled for the tenant" precondition instead of the raw idiom. This document intentionally has no `Feature Flags:` gating header (see `create-user-stories/SKILL.md` § Working Example — it calibrates the split script against a source that predates that part of the Stage 2 contract), and the source pitch never named an internal flag identifier to document there regardless. See `create-gherkin-requirements/references/gherkin-methodology.md` § NFR Pattern 1.
+- **Scenario-craft pass (splitting + trigger fixes):** this example predates `create-gherkin-requirements/references/scenario-craft-and-style.md` and was brought into line with it. 13 scenarios that narrated two or more behaviors in one `Given`/`When`/`Then`/`When`/`Then` cycle were split into their own sequentially-numbered scenarios (e.g. original Scenario 14 "User provides an 'Other' answer" → new Scenarios 14–15; original Scenario 90 "Admin sees manage credits link when exhausted" had a `Then` before its `When` and split into new Scenarios 97–98; original Scenario 32 split three ways into new Scenarios 34–36). 14 scenarios had no `When` at all (a bare `Given`→`Then` state assertion) and were given an explicit trigger — reusing an already-established action from a neighboring scenario wherever one existed (e.g. the AI Evaluation Dashboard scenarios all reuse "When the user navigates to the AI Evaluation Dashboard" from original Scenario 110) rather than inventing an unrelated one. No wording was invented for any `Then`/`And` outcome; only step boundaries, step types, and sequential numbering changed. Total scenario count increased from 128 to 142 as a result.

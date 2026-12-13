@@ -1,0 +1,35 @@
+Feature: LUI AI Chat
+  As a data management user, administrator, or EpicAISystems support agent
+  I want an AI-powered chat assistant integrated into the application
+  So that I can ask questions about data data, get intelligent answers with charts and tables, manage chat sessions, provide feedback, and administer AI credits and knowledge base content
+
+Background:
+  Given the user is logged into the application
+  And the application is running
+
+# ─── WebSocket Connection ───
+
+Scenario 7: WebSocket connection is established on mount
+  Given the user has the "AI_USE" permission
+  And the AI chat window component is mounted
+  When the component initializes
+  Then a real-time connection to the AI chat service is established
+  And the connection uses the users credentials for authentication
+
+Scenario 8: WebSocket reconnects after disconnection
+  Given the AI chat window is open and connected
+  When the WebSocket connection is lost
+  Then the system attempts to reconnect automatically
+
+Scenario 9: Error displayed on connection loss during active request
+  Given the user has sent a message and is waiting for a response
+  When the WebSocket connection is lost
+  Then the error message "Connection lost" is displayed
+  And the loading state is cleared
+  And the streaming content is cleared
+  And the thinking narrative is cleared
+
+Scenario 10: WebSocket disconnects on component destroy
+  Given the AI chat window is open and connected
+  When the user navigates away or the component is destroyed
+  Then the WebSocket connection is disconnected

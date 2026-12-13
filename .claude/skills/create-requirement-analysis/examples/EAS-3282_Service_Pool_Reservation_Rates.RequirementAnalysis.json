@@ -1,0 +1,297 @@
+{
+  "ticket": "EAS-3282",
+  "title": "EAS - Service Pool Reservation Rates - Usage Allotment",
+  "scenarios": [
+    {
+      "scenario_id": "SCN-1",
+      "scenario_title": "Radio button group appears when Add Cost Per Mile is enabled"
+    },
+    {
+      "scenario_id": "SCN-2",
+      "scenario_title": "Total Trip selection preserves existing cost-per-mile behavior"
+    },
+    {
+      "scenario_id": "SCN-3",
+      "scenario_title": "Selecting Usage Allotment replaces the fixed-threshold field with allotment inputs"
+    },
+    {
+      "scenario_id": "SCN-4",
+      "scenario_title": "Period dropdown contains exactly Day, Week, and Month"
+    },
+    {
+      "scenario_id": "SCN-5",
+      "scenario_title": "Total included usage for a Day period is allotment x calendar days"
+    },
+    {
+      "scenario_id": "SCN-6",
+      "scenario_title": "Total included usage for a Week period is allotment x 7-day periods"
+    },
+    {
+      "scenario_id": "SCN-7",
+      "scenario_title": "Total included usage for a Month period is allotment x calendar months"
+    },
+    {
+      "scenario_id": "SCN-8",
+      "scenario_title": "Overage $/mi rate applies only to miles driven above the total allotment"
+    },
+    {
+      "scenario_id": "SCN-9",
+      "scenario_title": "Existing Total Trip rates are unaffected after deployment"
+    },
+    {
+      "scenario_id": "SCN-10",
+      "scenario_title": "Rates created before this enhancement default to Total Trip when viewed"
+    }
+  ],
+  "requirements": [
+    {
+      "scenario_id": "SCN-1",
+      "scenario_heading": "Scenario 1: Radio button group appears when Add Cost Per Mile is enabled",
+      "requirement_id": "1.1",
+      "requirement": "The rate configuration screen should display a radio button group with 'Total Trip' (selected by default) and 'Usage Allotment' options beneath the Add Cost Per Mile fields when that setting is enabled",
+      "test_case": "Verify the radio button group with Total Trip and Usage Allotment appears beneath Add Cost Per Mile",
+      "requirement_test_case_ids": [
+        "1.1.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-2",
+      "scenario_heading": "Scenario 2: Total Trip selection preserves existing cost-per-mile behavior",
+      "requirement_id": "2.1",
+      "requirement": "Saving a rate with 'Total Trip' selected should apply the existing cost-per-mile behavior with no change from current functionality",
+      "test_case": "Verify saving the rate with Total Trip selected applies the existing cost-per-mile behavior unchanged",
+      "requirement_test_case_ids": [
+        "2.1.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-3",
+      "scenario_heading": "Scenario 3: Selecting Usage Allotment replaces the fixed-threshold field with allotment inputs",
+      "requirement_id": "3.1",
+      "requirement": "Selecting 'Usage Allotment' should replace the 'Start after X miles' field with an allotment amount input field and a period dropdown",
+      "test_case": "Verify the Start after X miles field is replaced with allotment amount input and period dropdown when Usage Allotment is selected",
+      "requirement_test_case_ids": [
+        "3.1.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-3",
+      "scenario_heading": "Scenario 3: Selecting Usage Allotment replaces the fixed-threshold field with allotment inputs",
+      "requirement_id": "3.2",
+      "requirement": "The $/mi overage rate field should remain visible when 'Usage Allotment' is selected",
+      "test_case": "Verify the $/mi overage rate field remains visible after selecting Usage Allotment",
+      "requirement_test_case_ids": [
+        "3.2.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-4",
+      "scenario_heading": "Scenario 4: Period dropdown contains exactly Day, Week, and Month",
+      "requirement_id": "4.1",
+      "requirement": "The period dropdown should contain exactly the options Day, Week, and Month with no other options present",
+      "test_case": "Verify the period dropdown contains exactly Day, Week, and Month and no other options",
+      "requirement_test_case_ids": [
+        "4.1.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-5",
+      "scenario_heading": "Scenario 5: Total included usage for a Day period is allotment x calendar days",
+      "requirement_id": "5.1",
+      "requirement": "The total included usage for a Day-period rate should be calculated as allotment miles x number of calendar days, where the check-out date is Day 1 and each midnight increments the day count",
+      "test_case": "Verify the total included usage equals allotment x calendar days for a Day-period rate at reservation close",
+      "requirement_test_case_ids": [
+        "5.1.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-6",
+      "scenario_heading": "Scenario 6: Total included usage for a Week period is allotment x 7-day periods",
+      "requirement_id": "6.1",
+      "requirement": "The total included usage for a Week-period rate should be calculated as allotment miles x number of complete 7-calendar-day periods elapsed from the check-out date",
+      "test_case": "Verify the total included usage equals allotment x number of 7-day periods for a Week-period rate at reservation close",
+      "requirement_test_case_ids": [
+        "6.1.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-7",
+      "scenario_heading": "Scenario 7: Total included usage for a Month period is allotment x calendar months",
+      "requirement_id": "7.1",
+      "requirement": "The total included usage for a Month-period rate should be calculated as allotment miles x number of calendar months elapsed from the check-out date",
+      "test_case": "Verify the total included usage equals allotment x number of calendar months for a Month-period rate at reservation close",
+      "requirement_test_case_ids": [
+        "7.1.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-8",
+      "scenario_heading": "Scenario 8: Overage $/mi rate applies only to miles driven above the total allotment",
+      "requirement_id": "8.1",
+      "requirement": "The overage $/mi rate should be applied only to miles driven above the total included usage allotment at reservation close",
+      "test_case": "Verify the overage $/mi rate is applied only to miles above the total allotment",
+      "requirement_test_case_ids": [
+        "8.1.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-8",
+      "scenario_heading": "Scenario 8: Overage $/mi rate applies only to miles driven above the total allotment",
+      "requirement_id": "8.2",
+      "requirement": "No usage charge should be applied when total miles driven are within the total included allotment",
+      "test_case": "Verify no charge is applied when miles driven are within the allotment",
+      "requirement_test_case_ids": [
+        "8.2.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-9",
+      "scenario_heading": "Scenario 9: Existing Total Trip rates are unaffected after deployment",
+      "requirement_id": "9.1",
+      "requirement": "Existing rates configured with Total Trip should display with Total Trip pre-selected and all existing fields unchanged after deployment",
+      "test_case": "Verify an existing Total Trip rate displays with Total Trip pre-selected and no change in fields after deployment",
+      "requirement_test_case_ids": [
+        "9.1.1"
+      ]
+    },
+    {
+      "scenario_id": "SCN-10",
+      "scenario_heading": "Scenario 10: Rates created before this enhancement default to Total Trip when viewed",
+      "requirement_id": "10.1",
+      "requirement": "Reservation rates created before the Usage Allotment feature was deployed should display with Total Trip selected by default when viewed",
+      "test_case": "Verify rates created before the enhancement default to Total Trip when viewed",
+      "requirement_test_case_ids": [
+        "10.1.1"
+      ]
+    }
+  ],
+  "detailed_test_cases": [
+    {
+      "requirement_test_case_id": "1.1.1",
+      "test_scenario": "Enable Add Cost Per Mile on a Reservation Rate and open the rate configuration screen; inspect the Add Cost Per Mile section for a radio button group",
+      "expected_result": "A radio button group appears with 'Total Trip' (selected by default) and 'Usage Allotment' as the two options",
+      "test_data": "Reservation Rate with Add Cost Per Mile enabled; Service Pool > Rates settings screen"
+    },
+    {
+      "requirement_test_case_id": "2.1.1",
+      "test_scenario": "With 'Total Trip' selected on a Reservation Rate, save the rate and apply it to a reservation; verify the cost-per-mile calculation behavior",
+      "expected_result": "The existing cost-per-mile behavior is applied with no change from pre-feature functionality",
+      "test_data": "Reservation Rate configured with Add Cost Per Mile enabled and Total Trip selected; reservation with known usage"
+    },
+    {
+      "requirement_test_case_id": "3.1.1",
+      "test_scenario": "On the rate configuration screen, select the 'Usage Allotment' radio button and inspect the fields displayed beneath Add Cost Per Mile",
+      "expected_result": "The 'Start after X miles' field is replaced with an allotment amount input field and a period dropdown containing Day, Week, and Month",
+      "test_data": "Reservation Rate with Add Cost Per Mile enabled"
+    },
+    {
+      "requirement_test_case_id": "3.2.1",
+      "test_scenario": "Select 'Usage Allotment' on the rate configuration screen and verify the $/mi overage rate field",
+      "expected_result": "The $/mi overage rate field remains visible after selecting Usage Allotment",
+      "test_data": "Reservation Rate with Add Cost Per Mile enabled"
+    },
+    {
+      "requirement_test_case_id": "4.1.1",
+      "test_scenario": "Select 'Usage Allotment' and open the period dropdown; inspect all available options",
+      "expected_result": "The dropdown contains exactly three options: Day, Week, and Month — no other options are present",
+      "test_data": "Reservation Rate with Usage Allotment selected"
+    },
+    {
+      "requirement_test_case_id": "5.1.1",
+      "test_scenario": "Configure a Usage Allotment rate with period = Day and a known allotment amount; close a reservation spanning N calendar days (check-out date = Day 1); inspect the total included usage calculation",
+      "expected_result": "Total included usage = allotment amount x N calendar days; each midnight after check-out increments the day count",
+      "test_data": "Reservation Rate: Usage Allotment, period = Day, known allotment amount; reservation with check-out and check-in dates set for a known number of calendar days"
+    },
+    {
+      "requirement_test_case_id": "6.1.1",
+      "test_scenario": "Configure a Usage Allotment rate with period = Week and a known allotment amount; close a reservation spanning N complete 7-day periods from check-out; inspect the total included usage calculation",
+      "expected_result": "Total included usage = allotment amount x number of complete 7-calendar-day periods elapsed from the check-out date",
+      "test_data": "Reservation Rate: Usage Allotment, period = Week, known allotment amount; reservation spanning a known number of 7-day periods"
+    },
+    {
+      "requirement_test_case_id": "7.1.1",
+      "test_scenario": "Configure a Usage Allotment rate with period = Month and a known allotment amount; close a reservation spanning N calendar months from check-out; inspect the total included usage calculation",
+      "expected_result": "Total included usage = allotment amount x number of calendar months elapsed from the check-out date",
+      "test_data": "Reservation Rate: Usage Allotment, period = Month, known allotment amount; reservation spanning a known number of calendar months"
+    },
+    {
+      "requirement_test_case_id": "8.1.1",
+      "test_scenario": "Close a reservation using a Usage Allotment rate where total miles driven exceed the total included allotment; enter check-out and check-in meter readings; inspect the usage charge",
+      "expected_result": "The overage $/mi rate is applied only to the miles above the total included allotment",
+      "test_data": "Reservation Rate: Usage Allotment with known $/mi overage rate; reservation with meter readings that produce usage exceeding the total allotment"
+    },
+    {
+      "requirement_test_case_id": "8.2.1",
+      "test_scenario": "Close a reservation using a Usage Allotment rate where total miles driven are within the total included allotment; inspect the usage charge",
+      "expected_result": "No usage charge is applied",
+      "test_data": "Reservation Rate: Usage Allotment; reservation with meter readings that produce usage within the total allotment"
+    },
+    {
+      "requirement_test_case_id": "9.1.1",
+      "test_scenario": "Open an existing Reservation Rate that was configured with Total Trip before and after the Usage Allotment feature is deployed; inspect the rate configuration screen",
+      "expected_result": "Total Trip is pre-selected; all existing fields are displayed with no change in behavior or layout. Covers both SCN-9 (existing Total Trip rate) and SCN-10 (rate created before deployment) — same verification action.",
+      "test_data": "Reservation Rate created with Total Trip configuration prior to feature deployment; Service Pool > Rates settings screen"
+    },
+    {
+      "requirement_test_case_id": "10.1.1",
+      "test_scenario": "Open a Reservation Rate created before the Usage Allotment feature was deployed and inspect the Add Cost Per Mile section",
+      "expected_result": "Total Trip is selected by default; no change in behavior occurs unless the user explicitly selects Usage Allotment",
+      "test_data": "Pre-existing Reservation Rate created before Usage Allotment feature deployment; Service Pool > Rates settings screen"
+    }
+  ],
+  "edge_cases": [
+    {
+      "edge_case_id": "EC-1",
+      "ec_scenario": "Boundary value — allotment amount set to zero",
+      "requirement": "The system should either prevent saving a Usage Allotment rate with a zero allotment amount (validation error) or, if allowed, should apply the overage rate to all miles driven. Assumption: validation error is the expected behavior — exact message text TBD per PitchFeedback Issue 2.",
+      "test_case_id": "EC-1.1",
+      "test_scenario": "Configure a Usage Allotment rate with period = Day and allotment amount = 0; attempt to save",
+      "expected_result": "Assumed: a validation error is displayed preventing save with a zero allotment amount; exact message TBD",
+      "test_data": "Reservation Rate: Usage Allotment, period = Day, allotment amount = 0"
+    },
+    {
+      "edge_case_id": "EC-2",
+      "ec_scenario": "State transition — switching selection from Usage Allotment back to Total Trip",
+      "requirement": "Switching from Usage Allotment back to Total Trip should restore the 'Start after X miles' field and hide the allotment amount input and period dropdown",
+      "test_case_id": "EC-2.1",
+      "test_scenario": "Select 'Usage Allotment' (observe fields change), then select 'Total Trip' again; inspect the fields displayed",
+      "expected_result": "The 'Start after X miles' field is restored; the allotment amount input and period dropdown are no longer visible",
+      "test_data": "Reservation Rate with Add Cost Per Mile enabled; toggle between Usage Allotment and Total Trip"
+    },
+    {
+      "edge_case_id": "EC-3",
+      "ec_scenario": "Boundary value — same-day reservation (check-out and check-in on same calendar day) with Day period",
+      "requirement": "A same-day reservation (check-out date = check-in date) with a Day-period rate should count as 1 day, yielding a total included usage of 1 x allotment amount",
+      "test_case_id": "EC-3.1",
+      "test_scenario": "Close a same-day reservation (check-out and check-in on the same calendar day) using a Day-period Usage Allotment rate; inspect the total included usage",
+      "expected_result": "Total included usage = 1 x allotment amount (check-out date counts as Day 1)",
+      "test_data": "Reservation Rate: Usage Allotment, period = Day; reservation with identical check-out and check-in calendar dates"
+    },
+    {
+      "edge_case_id": "EC-4",
+      "ec_scenario": "Boundary value — reservation duration at exactly one complete Week boundary (7 days)",
+      "requirement": "A reservation lasting exactly 7 days from check-out with a Week-period rate should count as 1 complete week, yielding total included usage of 1 x allotment amount",
+      "test_case_id": "EC-4.1",
+      "test_scenario": "Close a reservation lasting exactly 7 calendar days from check-out using a Week-period Usage Allotment rate; inspect the total included usage",
+      "expected_result": "Total included usage = 1 x allotment amount (exactly one complete 7-day period)",
+      "test_data": "Reservation Rate: Usage Allotment, period = Week; reservation with check-in exactly 7 calendar days after check-out"
+    },
+    {
+      "edge_case_id": "EC-5",
+      "ec_scenario": "Graceful degradation — reservation closed without a check-in meter reading",
+      "requirement": "If a reservation using a Usage Allotment rate is closed and no check-in meter reading has been entered, the system should handle the missing value gracefully rather than calculating an incorrect charge or crashing",
+      "test_case_id": "EC-5.1",
+      "test_scenario": "Attempt to close a reservation using a Usage Allotment rate without entering a check-in meter reading",
+      "expected_result": "Assumed: the system prevents close without a check-in meter reading or displays a validation prompt — exact behavior TBD as pitch does not specify the meter input enforcement path",
+      "test_data": "Reservation Rate: Usage Allotment; reservation with check-out meter entered but check-in meter omitted"
+    }
+  ],
+  "coverage_summary_notes": [
+    "10 Gherkin scenarios → 12 requirements (x.y) → 12 test case IDs (x.y.z).",
+    "Scenarios 9 and 10 test identical backward-compatibility behavior (open old rate → Total Trip pre-selected). TC IDs 9.1.1 and 10.1.1 are combined into a single CSV row citing both requirement IDs, reducing requirement CSV rows to 11.",
+    "5 edge cases added (Pass 2): EC-1 boundary zero allotment, EC-2 state transition back to Total Trip, EC-3 same-day Day-period boundary, EC-4 exact Week boundary (7 days), EC-5 graceful degradation missing check-in meter.",
+    "EC-1 and EC-5 document assumptions for behaviors not AC'd in the pitch (PitchFeedback Issues 1 and 2). Exact validation messages and enforcement paths are TBD.",
+    "No async/cron-dependent edge cases identified for this feature.",
+    "Total CSV rows: 11 requirement rows + 5 edge case rows = 16."
+  ]
+}

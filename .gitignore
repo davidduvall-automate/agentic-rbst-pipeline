@@ -1,0 +1,72 @@
+# Python virtual environment
+.venv/
+venv/
+ENV/
+env/
+
+# DO NOT TRACK FILES WITH SENSITIVE INFORMATION 
+docs/*
+!docs/features/
+docs/features/*
+!docs/features/EAS-4214_Purchase_Order_Ordering_Agent/
+!docs/features/EAS-4121_PO_Receipt_Capture_Pitch_Document/
+backup/
+
+# Environment variables (contains secrets!)
+.env
+.env.local
+.env.*.local
+.env.production
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+!.claude/lib/
+!.claude/lib/**
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+.claude/lib/rbst/scripts/rbst/__pycache__/
+
+# Local VS Code markdown preview stylesheet
+markdown-preview.css
+
+# Personal planning notes
+weekend-plan.md
+
+# Cascade scratch / workspace (ad-hoc scripts, audit outputs, batch backups —
+# not part of any skill, safe to delete at any time)
+.claude/tmp/
+
+# Node artifacts (not a Node project at the repo root — these appear from
+# tool initializations like MCP servers and should never be tracked)
+node_modules/
+package-lock.json

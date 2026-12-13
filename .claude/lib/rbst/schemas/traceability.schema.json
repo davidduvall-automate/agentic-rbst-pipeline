@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://epicaisystems.dev/schemas/rbst/traceability.schema.json",
+  "title": "RBST Traceability Source",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ticket",
+    "version",
+    "generated_at",
+    "sources",
+    "scenarios",
+    "requirements",
+    "test_case_mappings"
+  ],
+  "properties": {
+    "ticket": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*(-[0-9]+)?$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_slug",
+          "source_type",
+          "source_path",
+          "gherkin_bdd_path",
+          "requirement_analysis_path",
+          "test_cases_csv_path"
+        ],
+        "properties": {
+          "source_slug": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gherkin_bdd_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requirement_analysis_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "test_cases_csv_path": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scenario_id",
+          "title",
+          "source_slug",
+          "source_status",
+          "assumption_notes"
+        ],
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "pattern": "^SCN-[0-9]+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_slug": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_status": {
+            "type": "string",
+            "enum": [
+              "source-provided",
+              "agent-normalized",
+              "mixed"
+            ]
+          },
+          "assumption_notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirement_id",
+          "scenario_id",
+          "statement",
+          "observable_signal",
+          "requirement_test_case_ids",
+          "notes"
+        ],
+        "properties": {
+          "requirement_id": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+$"
+          },
+          "scenario_id": {
+            "type": "string",
+            "pattern": "^SCN-[0-9]+$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observable_signal": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requirement_test_case_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "edge_cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edge_case_id",
+          "statement",
+          "observable_signal",
+          "test_case_ids",
+          "notes"
+        ],
+        "properties": {
+          "edge_case_id": {
+            "type": "string",
+            "pattern": "^EC-[0-9]+$"
+          },
+          "scenario_id": {
+            "type": "string",
+            "pattern": "^SCN-[0-9]+$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observable_signal": {
+            "type": "string",
+            "minLength": 1
+          },
+          "test_case_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^EC-[0-9]+\\.[0-9]+$"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "not_test_authored_requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirement_id",
+          "reason"
+        ],
+        "properties": {
+          "requirement_id": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "missing_observable_signal": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "test_case_mappings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "local_case_id",
+          "xray_test_key",
+          "requirement_test_case_ids",
+          "coverage_decision",
+          "coverage_notes"
+        ],
+        "properties": {
+          "local_case_id": {
+            "type": "string",
+            "pattern": "^(TC|EC)-[0-9]{3,}$"
+          },
+          "xray_test_key": {
+            "type": "string"
+          },
+          "requirement_test_case_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+|EC-[0-9]+\\.[0-9]+)$"
+            }
+          },
+          "coverage_decision": {
+            "type": "string",
+            "enum": [
+              "existing-reuse",
+              "existing-update",
+              "new-create",
+              "waived"
+            ]
+          },
+          "coverage_notes": {
+            "type": "string"
+          },
+          "waiver_reason": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$comment": "Aligned with new-testcase-writing-standards.txt v2.3 (2026-07): local_case_id pattern accepts TC-NNN (requirement) or EC-NNN (edge case) per the CSV Local Test Case ID convention. test_case_mappings[].requirement_test_case_ids[] pattern accepts x.y.z (requirement) or EC-N.M (edge case) so edge-case-only mappings — which have no home in requirements[] — remain expressible. Added optional top-level edge_cases[] (2026-07-24), parallel to requirements[] but with its own EC-N / EC-N.M namespace and an OPTIONAL scenario_id (edge cases are exploratory/boundary tests and do not always trace to exactly one numbered scenario); declares the valid EC-N.M ids that test_case_mappings[] may reference. Diverges from upstream RBST source; see .claude/lib/rbst/SOURCE.md for sync status."
+}

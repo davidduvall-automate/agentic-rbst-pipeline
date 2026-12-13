@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://epicaisystems.dev/schemas/rbst/requirement-analysis.schema.json",
+  "title": "RBST Requirement Analysis Source",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ticket",
+    "title",
+    "requirements",
+    "detailed_test_cases"
+  ],
+  "properties": {
+    "ticket": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*(-[0-9]+)?$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenarios": {
+      "type": "array",
+      "description": "Optional top-level scenario lookup. When present, every requirement's scenario_id must resolve to an entry here. Emitted by renderers so downstream tooling (dev-questions, manual-test-plan, traceability) can index scenarios without re-parsing requirements[].",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scenario_id",
+          "scenario_title"
+        ],
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "pattern": "^SCN-[0-9]+$"
+          },
+          "scenario_title": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scenario_id",
+          "scenario_heading",
+          "requirement_id",
+          "requirement",
+          "test_case",
+          "requirement_test_case_ids"
+        ],
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "pattern": "^SCN-[0-9]+$"
+          },
+          "scenario_heading": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requirement_id": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+$"
+          },
+          "requirement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "test_case": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requirement_test_case_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+            }
+          }
+        }
+      }
+    },
+    "detailed_test_cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirement_test_case_id",
+          "test_scenario",
+          "expected_result",
+          "test_data"
+        ],
+        "properties": {
+          "requirement_test_case_id": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+          },
+          "test_case_id": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+            "description": "Legacy alias for requirement_test_case_id. Tolerated for backwards compatibility; new artifacts SHOULD omit this field. When both are present, they must be equal."
+          },
+          "test_scenario": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_result": {
+            "type": "string",
+            "minLength": 1
+          },
+          "test_data": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "edge_cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edge_case_id",
+          "ec_scenario",
+          "requirement",
+          "test_case_id",
+          "test_scenario",
+          "expected_result",
+          "test_data"
+        ],
+        "properties": {
+          "edge_case_id": {
+            "type": "string",
+            "pattern": "^EC-[0-9]+$"
+          },
+          "ec_scenario": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requirement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "test_case_id": {
+            "type": "string",
+            "pattern": "^EC-[0-9]+\\.[0-9]+$"
+          },
+          "test_scenario": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_result": {
+            "type": "string",
+            "minLength": 1
+          },
+          "test_data": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "not_test_authored_requirements": {
+      "type": "array",
+      "description": "Legacy tolerance: the canonical home for this field is traceability.source.json (see traceability.schema.json). RA JSONs that already carry it are accepted so authoring flows don't break, but new artifacts SHOULD keep it in traceability only.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirement_id",
+          "reason"
+        ],
+        "properties": {
+          "requirement_id": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "missing_observable_signal": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "coverage_summary_notes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$comment": "Local divergence from upstream (2026-08-18): added optional top-level scenarios[] as a first-class scenario lookup; added optional detailed_test_cases[].test_case_id as a tolerated legacy alias for requirement_test_case_id; added optional not_test_authored_requirements[] mirroring the shape defined in traceability.schema.json for backward compatibility. See .claude/lib/rbst/SOURCE.md for the full divergence log."
+}

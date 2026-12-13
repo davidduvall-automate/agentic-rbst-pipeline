@@ -1,0 +1,1671 @@
+Test Case Writing Standards
+Version 2.9 — September 2026
+(v2.9 trims the Test Type dimension to the QA-owned layer, aligned with
+ "Types of Software Testing" (QA reference doc, v1.0):
+  • Test Type labels: retired @unit-be and @unit-fe. The closed set is now
+    {@api, @e2e, @functional, @ui} — four values, exactly one per case,
+    same cardinality as v2.8.
+  • Rationale: RBST authors test cases for the QA-owned behavior layer and
+    its adjacent interface layer only. Unit (back-end/front-end),
+    Component, Contract, Integration, and Database/Data-Integrity testing
+    are developer-owned, build-time-layer concerns — written by the
+    engineer who wrote the code, living in the codebase's own test suite —
+    and are never RBST's to author. By the time a ticket reaches this
+    pipeline, that layer is already the developer's responsibility.
+  • @functional is un-retired from v2.8 with a stricter definition than its
+    pre-v2.8 meaning: verifies a business requirement/acceptance criterion
+    (happy path, a business rule alone or in combination, field-level
+    validation, a permission variant, a negative path, or a state
+    transition), regardless of whether the test is driven manually or via
+    Playwright. This is now the DEFAULT Test Type for RBST-authored cases
+    — most tests that were @ui under v2.8 (server-mutating tests verified
+    through the UI) are @functional under v2.9, because their subject was
+    always a business rule, not the presentation layer itself.
+  • @ui is redefined and narrowed: reserved for tests whose own subject is
+    the presentation layer — cross-browser layout, responsive design, DOM
+    structure, focus order, realistic content-length survival — with no
+    distinct business-rule assertion. Driving a real browser does not by
+    itself make a test @ui; that is the intent/mechanism distinction v2.8's
+    "End-to-end front-end test" wording blurred.
+  • @e2e is promoted from an optional Architectural label to a full Test
+    Type: a complete, multi-system user journey (UI + services + database
+    + third-party integrations), deliberately kept to a small, curated,
+    revenue-critical or compliance-critical suite. The old Architectural
+    @e2e tag ("spans multiple modules/screens") is retired — it was a
+    looser bar than the new Test Type and the two must not coexist under
+    the same name. Most tests that carried the old Architectural @e2e tag
+    are @functional under v2.9; promote to the @e2e Test Type only if the
+    test genuinely meets the small-curated-critical-journey bar.
+  • @api is unchanged in definition, with a richer coverage checklist:
+    authentication/authorization (including the negative case — can user A
+    read user B's record?), validation failures and their status
+    codes/error bodies, pagination boundaries, idempotency/duplicate
+    submission, and rate-limiting/timeout behavior.
+  • Xray Test Type field (CSV column 6): allowed values are now {API, E2E,
+    FUNCTIONAL, UI} — paired 1:1 with the Test Type label per this map:
+      @api → API           @e2e → E2E
+      @functional → FUNCTIONAL   @ui → UI
+    The pairing is enforced by @validate-rbst-artifacts. A mismatch
+    between the label and the field is a hard error. Retired v2.9: UNIT-BE,
+    UNIT-FE.
+  • Migration rule: pre-v2.9 @ui tests are @functional in v2.9 unless the
+    test's own subject is genuinely presentation/rendering (re-examine
+    rather than blanket-convert). Pre-v2.9 @unit-be/@unit-fe tests have no
+    automatic migration target — they are out of RBST's scope entirely;
+    either the requirement has a genuine @api/@functional surface and gets
+    re-authored against it, or it is the developer's own unit-test
+    responsibility and is recorded via not_test_authored_requirements
+    rather than forced into a retired label. Pre-v2.9 Architectural @e2e
+    tags do not automatically become the @e2e Test Type — see above.
+  • See LABEL CONVENTIONS → Test Type Labels for the full decision rule and
+    updated worked examples, and create-requirement-analysis-guide.md §2b
+    for how backend-only requirements are now routed.
+v2.8 rewrites the Test Type dimension (values retired by v2.9 — kept here
+for history):
+  • Test Type labels: retired @functional and @database; the closed set
+    is now {@api, @unit-be, @unit-fe, @ui}. Exactly one label per case,
+    unchanged from v2.7.
+  • Xray Test Type field (CSV column 6): retired "Functional" (and the
+    older "Manual", "Automated", "Regression", "Smoke/Sanity" if any
+    tests still carry them). Allowed values are now {API, UNIT-BE,
+    UNIT-FE, UI} — paired 1:1 with the Test Type label per this map:
+      @api → API      @unit-be → UNIT-BE
+      @unit-fe → UNIT-FE   @ui → UI
+    The pairing is enforced by @validate-rbst-artifacts. A mismatch
+    between the label and the field is a hard error.
+  • Migration rule: pre-v2.8 @functional tests (server-mutating tests
+    verified through the UI) are @ui in v2.8 — functionality is
+    asserted through the UI in an RBST end-to-end test. Pre-v2.8
+    @database tests are @unit-be (back-end unit scope, same intent,
+    broader coverage — includes non-DB server-side units). @unit-fe
+    is new for front-end unit tests (component/hook/utility isolated
+    without a running back end — Jest / Vitest / RTL).
+  • See LABEL CONVENTIONS → Test Type Labels for the full decision
+    rule and updated worked examples.
+v2.7 added a fourth Test Type value (@database — now retired v2.8):
+  • @database — a raw DB-row check with no UI-observable proxy for that
+    specific assertion (the test may still use SQL for Arrange/teardown
+    elsewhere and stay @functional/@ui — only the assertion itself matters).
+    See LABEL CONVENTIONS → Test Type Labels for the full decision rule and
+    worked examples distinguishing @database from a merely DB-assisted
+    @functional/@ui test.
+v2.6 restructures Labels into an eight-dimension closed set:
+  • Gating-type labels are renamed to singular (@system-switch,
+    @enhancement-code, @feature-flag, @user-permission — not the v2.4
+    plural forms)
+  • Assertion-kind collapses into a Test Type dimension: exactly one of
+    @api/@functional/@ui per test case (previously 1+ of @ui/@api plus an
+    optional @functional) — see LABEL CONVENTIONS → Test Type Labels
+  • New Module dimension (exactly one, mandatory): one enhancement-code tag
+    (@EpicAISystemsWOR, @EpicAISystemsTIR, @EpicAISystemsAI, ...) or @EpicAISystemsCORE, naming the licensed module
+    the test's terminal outcome belongs to
+  • New Ticket dimension (1+, mandatory): @EAS-#### / @HIVE-#### as a
+    Label, in addition to the existing Linked Work Item field
+  • Architectural labels introduced (optional, additive): @e2e and
+    @destructive are reinstated as valid; @one-way-door, @multi-user,
+    @multi-tenant, @multi-facility are new
+  • @smoke gains admission criteria beyond Priority alone: non-destructive,
+    no teardown, order-independent, <30s, exercised at the default-ON gate
+    baseline — a test that fails admission keeps @regression alone
+  • Formalizes a REJECTED COMBINATIONS table for authoring/review
+v2.5 makes title-explicitness mandatory:
+  • The Outcome segment must name the concrete field, value, threshold, or
+    error under test — vague qualifiers ("long", "correctly", "properly",
+    "various") are rejected even though the title otherwise matches the
+    naming convention (see NAMING CONVENTION → Outcome Must Be Explicit)
+v2.3 aligns the standards doc with the current create-test-cases skill:
+  • Titles drop the product-code prefix (2-, 3-, or 4-part:
+      Module - [Sub Module - [Sub Section - ]] Outcome when Action/Scenario)
+  • Step 1 is always Navigate — no login step
+  • Role/permission context lives in User Group column, not Labels
+v2.3.1 restores Priority-driven Labels:
+  • @regression/@smoke are never hand-picked — they follow from Priority on
+    @requirement cases only (see LABEL CONVENTIONS section); @edge-case cases
+    never carry either one
+v2.4 adds Gating-type and Assertion-kind Labels:
+  • Labels are the closed set {@requirement, @edge-case, @regression, @smoke,
+    @system-switches, @enhancement-codes, @feature-flags, @user-permissions,
+    @ui, @api, @functional, @non-functional}
+  • Gating-type labels mark a test whose System Switch / Enhancement Code /
+    Feature Flag / permission state is the primary variable under test, and
+    pair with a matching Sub Module title segment (see NAMING CONVENTION)
+  • Assertion-kind labels (@ui/@api, +@functional) describe what the assert
+    steps verify; @non-functional is reserved, unused today)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+EpicAISystems QA performs Requirement-Based System Testing. Every test case must trace
+directly back to a documented requirement expressed as a BDD Gherkin scenario.
+Test cases are not written from intuition or exploratory observation — they are
+derived from formal requirement analysis.
+
+The pipeline is:
+
+  Confluence Pitch
+      ↓
+  Gherkin BDD Scenarios  (.GherkinBDD.txt)
+      ↓
+  Requirement Analysis   (.RequirementAnalysis.txt)
+      ↓
+  Test Cases             (.TestCases.csv → imported into Xray)
+
+Each layer is traceable to the one above it. A test case with no Gherkin
+scenario and no requirement analysis entry does not meet these standards.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+INPUT: GHERKIN BDD SCENARIOS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The authoritative input to test design is a Gherkin BDD scenario. Each scenario
+describes exactly one user-observable behavior in structured natural language:
+
+  Scenario N: <Title>
+    Given <precondition>
+    And   <precondition>
+    When  <trigger>
+    Then  <expected outcome>
+    And   <additional expected outcome>
+
+Gherkin clauses map directly to AAA phases (see below). Do not write test cases
+for behaviors that do not have a corresponding Gherkin scenario. If a behavior
+worth testing is missing from the Gherkin file, the correct action is to add the
+scenario to the source document first, then derive the test case from it.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REQUIREMENT ANALYSIS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Before writing test steps, produce a Requirement Analysis that breaks each
+Gherkin scenario into atomic, testable requirements and assigns each requirement
+a Test Case ID.
+
+Structure:
+
+  Scenario Name
+  ├── 1.1  Requirement (observable behavior from Then/And clause)
+  │       └── 1.1.1  Test Case: "Verify <outcome>"
+  ├── 1.2  Requirement
+  │       └── 1.2.1  Test Case: "Verify <outcome>"
+
+Example (from LUI_Language_User_Interface_1_Access_&_Visibility):
+
+  Scenario 1: AI chat icon is visible for authorized users
+  ├── 1.1  AI chat icon must be visible in the application toolbar
+  │       └── 1.1.1  Verify AI chat icon is visible in toolbar
+  ├── 1.2  Icon must render the "mdi-magic-staff" glyph
+  │       └── 1.2.1  Verify icon renders "mdi-magic-staff"
+  ├── 1.3  Icon tooltip must read "aiAssistant"
+  │       └── 1.3.1  Verify tooltip "aiAssistant" on hover
+
+The Requirement Analysis is produced in two passes:
+
+  Pass 1 — Requirements: maps each Gherkin scenario to structured requirements
+  (x.y) and test case IDs (x.y.z). This is the main requirement-based set.
+
+  Pass 2 — Edge Cases: applies the 7 edge case categories to generate EC-N.M
+  IDs. These are NOT derived from Gherkin scenarios directly — they extend
+  coverage into failure modes, boundary conditions, and unusual states that
+  the Gherkin scenarios imply but do not explicitly describe.
+  (See EDGE CASES section below.)
+
+Both passes are stored in *.RequirementAnalysis.json and *.RequirementAnalysis.txt.
+Every test case in the CSV must reference at least one ID from the analysis.
+Every ID must appear in the CSV.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+EDGE CASES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Edge cases are generated during Pass 2 of the Requirement Analysis and are
+distinct from requirement-based test cases. They target failure modes,
+boundary conditions, and unusual states that the Gherkin scenarios imply but
+do not explicitly describe.
+
+IDENTIFICATION
+───────────────
+
+Edge cases use a separate ID namespace: EC-N for a top-level edge case and
+EC-N.M for a sub-case under it (e.g., EC-1, EC-1.1, EC-1.2, EC-2). The
+parent EC-N maps to one of the 7 categories below, and each EC-N.M is one
+specific scenario within that category.
+
+7 EDGE CASE CATEGORIES
+───────────────────────
+
+  1. Idempotency
+     The same action performed twice produces the same result and does not
+     double-apply side effects.
+     Example: Submitting the same metric definition twice via PUT should not
+     create a duplicate or change state on the second call.
+
+  2. Empty / Zero State
+     The feature behaves correctly when the dataset is empty or a count is zero.
+     Example: A report with no records shows an appropriate empty-state message
+     rather than a blank screen or an error.
+
+  3. Boundary Values
+     Input fields, quantities, or thresholds are tested at their minimum,
+     maximum, and just-over/just-under values.
+     Example: A usage allotment field that accepts 0–999,999 miles is tested
+     at 0, 1, 999,999, and 1,000,000.
+
+  4. State Transition
+     The feature responds correctly when an object transitions between states
+     (active → inactive, pending → approved, etc.).
+     Example: A reservation rate that is deactivated mid-cycle should not be
+     applied to new bookings but should not affect in-progress ones.
+
+  5. Graceful Degradation
+     The feature fails safely when a dependency is unavailable or returns an
+     error, without crashing or showing raw error detail to the user.
+     Example: If the FSS metric ingestion API is unreachable, the UI shows a
+     user-friendly error rather than an unhandled exception.
+
+  6. Invalid Input Combinations
+     Multiple fields are submitted in combinations that individually pass
+     validation but are invalid in combination.
+     Example: A day rate of $0 with a usage allotment of 0 may be individually
+     valid but represents a logically invalid rate definition.
+
+  7. Async / Timing
+     Race conditions, delayed responses, or concurrent operations that could
+     produce inconsistent state.
+     Example: Two admin users updating the same metric definition simultaneously
+     — last write wins, no silent data loss, no server 500.
+
+WRITING EDGE CASE TEST CASES
+──────────────────────────────
+
+Edge case test cases follow the same AAA format, naming convention, and step
+rules as requirement-based tests. The only differences are:
+
+  - ID format: EC-N.M instead of x.y.z
+  - Label: @edge-case only — never combined with @requirement
+  - Priority: typically Major or Minor (rarely Critical)
+  - Title: describes the edge condition, not the happy path
+    ✅ Service Pool Rates - Idempotent PUT Request Does Not Change State when Called a Second Time
+    ✅ Service Pool Rates - Zero-Rate Definition Rejected when Both Day Rate and Usage Are Zero
+    ✅ Maint. & Repair - Work Orders - Duplicate Work Order Not Created when Submit Is Triggered Twice  (3-part, sub-module)
+    ❌ Service Pool Rates - Verify Rate Is Created  (happy path — use @requirement)
+    ❌ EAS - Service Pool Rates - Idempotent PUT Request...  (no product-code prefix — belongs in Linked Work Item)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TEST CASE DESIGN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+NAMING CONVENTION (MANDATORY)
+──────────────────────────────
+
+All test case titles follow one of three templates (2-, 3-, or 4-part). The
+Jira project key (EAS-XXXX) lives in the Linked Work Item column, NOT in
+the title — do NOT prepend any product-code prefix such as "EAS - " or
+"BP - ".
+
+  Standard (single user story, no sub-hierarchy):
+    [Module Name] - [Expected Outcome] when [Action/Scenario]
+
+  Sub-module-scoped (GherkinBDD has section headers or distinct sub-modules):
+    [Module Name] - [Sub Module] - [Expected Outcome] when [Action/Scenario]
+
+  Sub-section-scoped (the Sub Module has a further distinct sub-area):
+    [Module Name] - [Sub Module] - [Sub Section] - [Expected Outcome] when [Action/Scenario]
+
+  Component       Description                              Example
+  ─────────────   ──────────────────────────────────────   ─────────────────────────────────────────
+  Module Name     Functional area from pitch filename      LUI, Work Orders, DataBeat FSS Metric
+                  or the full module slug from the pitch   Ingestion
+  Sub Module      (optional) A GherkinBDD section heading   Access & Visibility, Session Management,
+                  or a functional sub-module within the     Work Orders, Material Requests, Repair
+                  module. Preserve spaces and `&` exactly.  Maintenance, Imports/Exports
+  Sub Section     (optional, only when Sub Module is also   Cost Estimates, Centralized Material,
+                  present) A further distinct sub-area      Customer, Planned Work Maintenance,
+                  within the Sub Module. NOT always         Purchase Order Receipt
+                  applicable — most tests stop at Sub
+                  Module. Preserve spaces and `&` exactly.
+  Expected        The observable result being confirmed.   Verify AI Chat Icon Hidden for Unauthorized User
+  Outcome         Must begin with "Verify" followed by     Verify New Metric Definition Is Saved via
+                  the subject, condition, and outcome.     Upsert Endpoint
+                  MUST be explicit and concrete (see       Verify PM Service Notes Blocks Input Beyond
+                  "Outcome Must Be Explicit" below) —      40 Characters on a Single Line
+                  no vague qualifiers.
+  Action /        (optional) The specific condition or    when Feature Flag Is Disabled,
+  Scenario        trigger that scopes the outcome. Omit   when Mandatory Fields Are Empty
+                  when the outcome is already
+                  self-describing.
+
+Derivation rules:
+  - Module Name is derived from the source pitch filename prefix.
+    e.g., LUI_Language_User_Interface.Pitch.txt → module name "LUI"
+  - Sub Module is included when the GherkinBDD contains named section
+    headings (`# ─── Section Name ───`) OR when the feature covers distinct
+    functional sub-modules (e.g., Work Orders, Material Requests). For
+    single-focus pitches with no section split and no sub-module breakdown,
+    omit this tier (use the 2-part template).
+  - Sub Section is included ONLY when the Sub Module itself splits into a
+    further distinct, named sub-area (e.g., Work Orders → Planned Work
+    Maintenance; Materials → Centralized Material; Imports/Exports → Customer). It
+    is optional and NOT always applicable — do not invent one just to fill
+    the slot. But if a genuinely distinguishing Sub Section already exists
+    (or naturally applies), do NOT strip it out just to force a shorter
+    title — a correct 4-part title is NOT a naming violation and should be
+    left alone (or given the Sub Section) rather than collapsed to 3-part.
+  - The `when [Action/Scenario]` suffix is optional when the outcome is
+    already self-describing.
+  - The title describes the observable outcome of the behavior being tested.
+  - Gating Sub Module (v2.4, renamed singular in v2.6): when a test carries
+    a Gate label (@system-switch, @enhancement-code, @feature-flag, or
+    @user-permission — see LABEL CONVENTIONS), the Sub Module tier is the
+    matching canonical string ("System Switches", "Enhancement Codes",
+    "Feature Flags", or "User Permissions"), nested under the feature's own
+    natural Module Name — e.g. "Air Conditioning Entry - System Switches - <Outcome>",
+    NOT "Cross Facility HVAC" or any other feature-specific sub-module.
+    This replaces a more specific sub-module name so all tests governed by
+    the same switch/code/flag/permission group together regardless of which
+    feature they live under. Does not apply to tests that merely mention a
+    switch/code/flag/permission incidentally — only when its state is the
+    primary variable the test is organized around.
+  - Validator regex: ^[^-]+ - ([^-]+ - )?([^-]+ - )?[A-Z]  (2-, 3-, or
+    4-part; final segment must start with capital letter)
+  - NEVER include a product-code prefix (EAS - , BP - , etc.) — the ticket
+    key belongs in the Linked Work Item column.
+
+Outcome Must Be Explicit (MANDATORY):
+  A title can satisfy the regex and still be rejected if the Outcome segment
+  is vague. The Outcome must name the specific field, element, value,
+  threshold, permission, or error under test — enough that a reader
+  unfamiliar with the ticket knows exactly what passes or fails without
+  opening the test. Reject qualifiers that could describe many different
+  tests interchangeably: "long", "correctly", "properly", "appropriately",
+  "various", "multiple" (used vaguely), "a storage error" (unnamed error).
+
+  When the original wording is vague, replace it with the concrete value
+  from the steps/data — a character count, exact field name, exact
+  permission constant, exact error text, or exact element name.
+
+  ✅ PM Service Notes Blocks Input Beyond 40 Characters on a Single Line
+  ❌ PM Service Notes Handles Long Text Correctly                        (no threshold, no concrete behavior)
+
+  ✅ 5000-Character Popup Note Saves and Persists After Reload Without a Storage Error
+  ❌ Popup Note Supports Long Text Without Issues                        ("long", "issues" are unnamed)
+
+  ✅ Facility-Restricted User Cannot Change Asset Status when VEHICLES_UPDATE_STATUS Is Removed
+  ❌ User Permissions Work Correctly for Asset Status                    (no permission named, no direction)
+
+  ✅ Recurring Charge Cost Field Retains the Full Typed Value Without Losing Keystrokes
+  ❌ Recurring Charge Cost Field Works as Expected When Typing            ("works as expected" asserts nothing)
+
+Examples:
+
+  ✅ LUI - Verify AI Chat Icon Visibility, Appearance, and Tooltip for Authorized User
+  ✅ LUI - Verify AI Chat Icon Hidden When Feature Flag Is Disabled
+  ✅ LUI - Access & Visibility - Verify AI Chat Icon Is Visible and Styled for Authorized User   (3-part, Sub Module)
+  ✅ LUI - Session Management - Verify Session Is Cleared When User Logs Out                    (3-part, Sub Module)
+  ✅ Maint. & Repair - Work Orders - Verify Work Order Created with Required Fields               (3-part, Sub Module)
+  ✅ Maint. & Repair - Work Orders - Verify Validation Error Displayed When Mandatory Fields Are Empty
+  ✅ Repair - Repair Maintenance - Cost Estimates - Verify Estimated Labor Cost Is Displayed and Included in the Repair Total   (4-part, Sub Module + Sub Section)
+  ✅ Air Conditioning Entry - System Switches - Verify Cross Facility HVAC Switch Is Toggleable by Admin User   (Sub Module = @system-switch gating label)
+  ✅ Maint. & Repair - User Permissions - Verify Estimate Hours Field Is Read-Only Without Edit Permission   (Sub Module = @user-permission gating label)
+  ✅ Material Management - Parts - Centralized Material - Verify Renumbering a Material in a Non-Master Facility Succeeds When the New Number Is Unique Across All Facilities   (4-part)
+  ✅ Material Management - Part Requests - Verify Pending Request Visible After Submission from WO Line
+  ✅ Work Orders - Verify Validation Error Displayed When Mandatory Fields Are Empty
+  ✅ DataBeat FSS Metric Ingestion - Verify New Metric Definition Is Saved via Admin Upsert Endpoint
+
+  ❌ Verify AI Chat Icon Visibility                      (missing Module Name)
+  ❌ EAS - LUI - Verify AI Chat Icon Visibility         (product-code prefix must NOT appear)
+  ❌ LUI Verify AI Chat Icon Visibility                  (missing separator)
+  ❌ LUI - AI Chat Icon Visibility                       (missing "Verify" prefix in outcome)
+  ❌ lui - Verify AI Chat Icon Visibility                (Module Name must be TitleCase)
+  ❌ LUI - verify AI Chat Icon Visibility                ("Verify" must be capitalized)
+
+
+ARRANGE-ACT-ASSERT (AAA) PATTERN
+──────────────────────────────────
+
+Every test case follows the Arrange-Act-Assert pattern. Because user stories are
+written in Gherkin, AAA maps directly onto the BDD structure:
+
+  Gherkin Clause            AAA Phase    Step Action                   Step Expected Result
+  ─────────────────────     ─────────    ──────────────────────────    ─────────────────────────────────────────
+  Given / And / But         Arrange      Navigate to, Ensure, Open,    Observable state — do NOT use Verify
+                                         Configure, Select
+  When                      Act          Click, Send, Drag,            State after action — do NOT use Verify
+                                         Simulate, Mount
+  Then / And (outcome)      Assert       MUST start with "Verify"      Observable expected state — MUST NOT
+                                                                        start with "Verify" (that belongs in
+                                                                        Step Action only)
+
+MANDATORY RULES:
+  1. Every assert Step Action MUST begin with "Verify".
+  2. Every assert Step Expected Result MUST be a non-empty, observable state.
+     It must NOT begin with "Verify".
+  3. Navigation is ALWAYS its own step — never combine a Navigate action with
+     a form action or assertion in the same step.
+  4. Playwright assertions (`; await expect(...)`) go ONLY on Verify steps —
+     never on navigate or action/arrange steps.
+  5. Assert-step results SHOULD end with `; await expect(locator).<matcher>()`
+     to prime the test for future automation.
+  6. Test data values in Step Data MUST use bracketed SCREAMING_SNAKE_CASE
+     placeholders. Two categories — use the correct one:
+     - Input data (entered/selected during the test): [PLACEHOLDER_NAME]
+       e.g. [FUEL_QUANTITY], [NEW_COMMENT_TEXT] — no Preconditions entry needed
+     - Seeded server data (must pre-exist in the environment): [SEEDED_XXX]
+       e.g. [SEEDED_WO_ID], [SEEDED_ASSET_ID] — MUST be declared in Preconditions
+     Never hardcode environment-specific IDs or values in either case.
+  7. No conditional steps ("if X exists, do Y") — use the Preconditions field
+     or an Arrange step to guarantee the required state before the test begins.
+  8. If the test creates data, include a teardown step to delete or reset it —
+     this keeps the test Repeatable and Independent across runs.
+
+  Step Action:          "Verify the response status is 200 or 201"
+  Step Expected Result: "Response status is 200 or 201 ; await expect(responseStatus).toHaveText('200')"
+
+  Step Action:          "Verify error message 'Connection lost' is displayed"
+  Step Expected Result: "Error message 'Connection lost' is visible ; await expect(errorBanner).toBeVisible()"
+
+  ❌ Step Action:   "Observe the chat window"              ← old format, wrong
+     Step Expected: "Verify AI chat window opens..."       ← Verify must be in Step Action
+  ✅ Step Action:   "Verify AI chat window opens as a right-side navigation drawer"
+     Step Expected: "AI chat window is open as a right-side navigation drawer ; await expect(chatDrawer).toBeVisible()"
+
+
+12 TRAITS OF HIGHLY EFFECTIVE TESTS
+─────────────────────────────────────
+
+Every test case must satisfy all 12 traits. Use this as a quality gate
+before submitting or approving any test case.
+
+  #    Trait              What to check
+  ───  ─────────────────  ─────────────────────────────────────────────────────
+  1    Atomic             Tests exactly one behavior or scenario — not an
+                          umbrella for multiple features
+  2    Independent        Does not depend on other tests, shared mutable state,
+                          or hardcoded pre-existing data
+  3    Repeatable         Produces the same result every run; includes a
+                          teardown/cleanup step if data is created
+  4    Self-validating    Every step has a clear expected result — no
+                          ambiguous "check the page" outcomes
+  5    Focused            Single responsibility; split if two distinct behaviors
+                          are being tested
+  6    Clear              Title and steps convey intent to someone unfamiliar
+                          with the code
+  7    Complete           Covers the full user-observable scenario end-to-end
+  8    Reliable           No conditional steps ("if X exists, do Y") — use
+                          preconditions to guarantee state
+  9    Fast               No unnecessary waits or polling; assertions are direct
+  10   Maintainable       Uses stable selectors / locator hints; avoids
+                          implementation details in steps
+  11   Traceable          Title, description, and/or labels link back to a
+                          requirement, ticket, or user story
+  12   Role-aware         User Group field expresses the actor; no login step
+                          in the steps body
+
+Common violations to watch for:
+  - Missing teardown when test creates data        → violates Repeatable
+  - Hardcoded data that must pre-exist             → violates Independent + Repeatable
+  - Conditional steps like "if a dialog appears…"  → violates Reliable
+  - Playwright assertions on non-Verify steps      → violates Self-validating
+  - Step 1 is a login step                         → violates Role-aware
+
+
+GHERKIN → TEST STEP TRANSLATION RULES
+───────────────────────────────────────
+
+Rule 1: Navigation is ALWAYS Step 1 and Always Its Own Step
+  Every test case begins with an `arrange` step that navigates to the module and
+  page under test. This anchors the test to a known starting state without adding
+  authentication ceremony to every case (Xray executes tests inside an already-
+  logged-in session; a separate login step just repeats infrastructure setup).
+
+  Navigation must NEVER be combined with a form action or assertion in the same
+  step. If navigating to multiple pages, each navigation is its own step.
+
+  Template:
+    Step 1 (arrange): "Navigate to <Module> > <Page>"
+                    → "<Screen> is displayed"
+
+  Example:
+    Step 1: "Navigate to Air Conditioning > Air Conditioning Entry"
+            → "Air Conditioning Entry screen is displayed"
+
+    Step 1: "Navigate to Admin > System Switches > Air Conditioning"
+            → "Admin System Switches Air Conditioning page is displayed"
+
+  All subsequent steps continue from 2 onward. Do NOT include a login step —
+  session context is expressed via the User Group field (default "Admin"), not
+  a step.
+
+Rule 2: Collapse multiple Given/And/But preconditions into ONE "Ensure..." step
+  Do not create a separate test step for each Gherkin Given/And clause.
+  Consolidate all non-navigation, non-identity setup into a single
+  precondition step.
+
+  Example — LUI - AI Chat Icon Is Visible in the Application Toolbar when Main Application Layout Loads:
+
+  Gherkin:
+    Given the user has the "AI_USE" permission
+    And the AI chat feature flag is enabled for the tenant
+    And the tenant's company configuration has AI enabled
+    When the main application layout loads
+    Then the AI chat icon is visible in the application toolbar
+
+  Description: "Verifies that the AI chat icon is visible in the
+                 application toolbar when the main application layout
+                 loads."
+  Preconditions: "User has the 'AI_USE' permission."
+
+  Test steps:
+    Step 1: "Navigate to EAS > Home"
+            → "EAS home page is displayed"
+    Step 2: "Ensure AI chat feature flag is enabled for the tenant and tenant
+             company configuration has AI enabled"
+            → "Feature flag and tenant AI configuration are enabled"
+    Step 3: "Load the main application layout"
+            → "Main application layout loads successfully"
+    Step 4: "Verify AI chat icon is displayed in the application toolbar"
+            → "AI chat icon is visible in the application toolbar ; await expect(chatIcon).toBeVisible()"
+
+  NOTE: The "AI_USE" permission clause is intentionally absent from Step 2 —
+  permission/identity clauses are never a step, collapsed or otherwise. See
+  "PRECONDITIONS: FIELD VS. ARRANGE STEPS" below for the full rule.
+
+  Exception: If preconditions are independently observable actions (navigate
+  to X, select Y), keep them as separate steps. Config/UI-state flags =
+  collapse into an Ensure step. Permission/identity clauses = NEVER a step,
+  under any circumstance (see below). Navigation/selection actions = keep
+  separate.
+
+Rule 3: When clause → exactly ONE action step
+  The When clause maps to one step with an imperative verb.
+
+  "Click the AI chat icon in the toolbar" → "AI chat icon is clicked"
+
+Rule 4: Then/And outcomes → one observation step per verifiable aspect
+  Each distinct observable outcome becomes its own step. This allows
+  individual pass/fail marking per assertion.
+
+  Then the AI chat window opens as a right-side navigation drawer
+  And the drawer header shows "New Chat"
+  And a message input area is displayed at the bottom
+
+  Step N   (Act):    "Click the AI chat icon"
+                     → "AI chat icon is clicked"
+  Step N+1 (Assert): "Verify AI chat window opens as a right-side navigation drawer"
+                     → "AI chat window is open as a right-side navigation drawer ; await expect(chatDrawer).toBeVisible()"
+  Step N+2 (Assert): 'Verify drawer header displays the title "New Chat"'
+                     → 'Drawer header displays "New Chat" ; await expect(drawerHeader).toHaveText("New Chat")'
+  Step N+3 (Assert): "Verify message input area is displayed at the bottom of the drawer"
+                     → "Message input area is visible at the bottom of the drawer ; await expect(messageInput).toBeVisible()"
+
+Rule 5: Preserve exact Gherkin terminology verbatim
+  Permission strings, icon identifiers, UI text, and config keys must appear
+  word-for-word in test steps. This preserves traceability from requirement to
+  test execution and future automation.
+
+  Preserve: "AI_USE", "mdi-magic-staff", "New Chat", "aiAssistant",
+            "reconnectionAttempts", "Connection lost"
+
+Rule 6: Two types of test data require different handling
+  All test data values go in the Step Data column as bracketed
+  SCREAMING_SNAKE_CASE placeholders. Never hardcode IDs or values. But the
+  two categories have different rules:
+
+  TYPE 1 — Input data (entered or selected by the tester during execution)
+    Data the tester provides: form field values, quantities, text, dropdown
+    selections. Use a plain [PLACEHOLDER_NAME]. No Preconditions entry needed.
+
+    ✅ Step Action: "Enter [FUEL_QUANTITY] in the Quantity field"
+       Step Data:   "[FUEL_QUANTITY]"
+    ✅ Step Action: "Select [ASSET_ID] from the dropdown"
+       Step Data:   "[ASSET_ID]"
+
+  TYPE 2 — Seeded server data (records that must pre-exist in the environment)
+    Records that the test cannot create itself and must already be in the
+    database (e.g., an open work order, a seeded asset, a pre-configured
+    billing rule). Use the [SEEDED_XXX] naming prefix in Step Data AND
+    declare the dependency in the Preconditions field.
+
+    ✅ Preconditions: "[SEEDED_WO_ID] is an open work order in the system."
+       Step Action:   "Open [SEEDED_WO_ID] from the Work Orders list"
+       Step Data:     "[SEEDED_WO_ID]"
+    ❌ Preconditions: (empty) — seeded data with no precondition declaration
+       Step Action:   "Open Work Order WO-1234" ← hardcoded; missing seed declaration
+
+  TYPE 3 — Test-created data (created via UI during the test itself)
+    If the required data CAN be set up via UI actions, create it in Arrange
+    steps at the start of the test. Add a teardown step at the end to delete
+    or reset it (violates Traits #3 Repeatable and #2 Independent if omitted).
+    Do NOT put this in Preconditions — Preconditions is for external/
+    uncontrollable dependencies and identity facts (permissions/role) only.
+
+
+COMBINATION AND SEPARATION RULES
+──────────────────────────────────
+
+Default: one Gherkin Scenario → one CSV test case.
+Deviate from this default only when the rules below apply.
+
+COMBINE when:
+  - Test Case IDs verify different attributes of the same element in the same
+    state after a single action. (e.g., icon visibility + glyph + tooltip)
+  - Test Case IDs verify sequential UI steps in an uninterrupted workflow.
+  - A boundary/limit test verifies base behavior + min + max — these three
+    Act-Assert pairs share setup cost and conceptually belong together
+    (Pattern 5, boundary exception to one-Act rule).
+
+KEEP SEPARATE when:
+  - Different user workflows or navigation paths lead to the same outcome.
+  - Different starting states or preconditions (different Given setup =
+    different test case).
+  - Independent error conditions for separate fields or triggers.
+  - Timing-based or performance scenarios with different durations/thresholds.
+
+
+TEST CASE PATTERNS
+───────────────────
+
+Pattern 1: Component Verification
+  Use when multiple related UI elements need static verification.
+
+  Example — LUI - AI Chat Icon Is Visible with Correct Appearance and Tooltip when Main Application Layout Loads:
+
+    Description: "Verifies that the AI chat icon is visible in the application
+                   toolbar with the correct icon glyph and tooltip text."
+    Preconditions: "User has the 'AI_USE' permission; AI chat feature flag is enabled
+                     for the tenant; tenant's company configuration has AI enabled."
+
+    Step 1: Navigate to EAS > Home
+            → EAS home page is displayed
+    Step 2: Observe the application toolbar
+            → Application toolbar is rendered and visible
+    Step 3: Verify AI chat icon is displayed in the application toolbar
+            → AI chat icon is visible in the application toolbar ; await expect(chatIcon).toBeVisible()
+    Step 4: Verify icon renders the magic-staff ("mdi-magic-staff") icon
+            → Icon renders the "mdi-magic-staff" glyph ; await expect(chatIcon.locator('.mdi-magic-staff')).toBeVisible()
+    Step 5: Hover cursor over the AI chat icon
+            → Cursor is hovering over the AI chat icon
+    Step 6: Verify the tooltip displays "aiAssistant"
+            → Tooltip "aiAssistant" is displayed ; await expect(chatIcon).toHaveAttribute('title', 'aiAssistant')
+
+Pattern 2: User Action Workflow
+  Use when a user performs an action with one or more expected outcomes.
+
+  Example — LUI - AI Chat Window Opens and Displays Drawer Components when Icon Is Clicked:
+
+    Description: "Verifies that clicking the AI chat icon opens the chat
+                   window as a right-side drawer with the expected header,
+                   prompts, and input area."
+    Preconditions: [None]
+
+    Step 1: Navigate to EAS > Home
+            → EAS home page is displayed
+    Step 2: Ensure the AI chat window is closed
+            → AI chat window is closed
+    Step 3: Click the AI chat icon in the toolbar
+            → AI chat icon is clicked
+    Step 4: Verify AI chat window opens as a right-side navigation drawer
+            → AI chat window is open as a right-side navigation drawer ; await expect(chatDrawer).toBeVisible()
+    Step 5: Verify drawer header displays the title "New Chat"
+            → Drawer header displays "New Chat" ; await expect(drawerHeader).toHaveText('New Chat')
+    Step 6: Verify suggested prompt buttons are displayed in the empty state
+            → Suggested prompt buttons are visible in the empty state ; await expect(promptButtons).toBeVisible()
+    Step 7: Verify message input area is displayed at the bottom of the drawer
+            → Message input area is visible at the bottom of the drawer ; await expect(messageInput).toBeVisible()
+
+Pattern 3: Negative / Access-Restricted
+  Use when testing that a feature or element is NOT visible or NOT accessible.
+
+  Example — LUI - AI Chat Icon Is Not Visible when Main Application Layout Loads:
+
+    Description: "Verifies that the AI chat icon is hidden from the
+                   application toolbar for a user without the AI_USE
+                   permission."
+    Preconditions: "User lacks the 'AI_USE' permission."
+
+    Step 1: Navigate to EAS > Home
+            → EAS home page is displayed
+    Step 2: Verify AI chat icon is not displayed in the application toolbar
+            → AI chat icon is not visible in the application toolbar ; await expect(chatIcon).not.toBeVisible()
+
+Pattern 4: Error State / Recovery
+  Use when testing error conditions or validation behavior.
+
+  Example — LUI - Connection Lost Error Is Shown and State Is Cleared when WebSocket Disconnects Mid-Request:
+
+    Description: "Verifies that a WebSocket disconnect during an active AI
+                   chat request shows a connection-lost error and clears all
+                   in-progress loading/streaming state."
+    Preconditions: [None]
+
+    Step 1: Navigate to EAS > Home
+            → EAS home page is displayed
+    Step 2: Open the AI chat window
+            → AI chat window is open
+    Step 3: Send a message to the AI assistant
+            → Message is sent and the client enters the loading/streaming state
+    Step 4: While the response is in flight, simulate a WebSocket disconnect
+            via browser dev tools
+            → WebSocket connection is lost during the active request
+    Step 5: Verify error message "Connection lost" is displayed in the chat window
+            → Error message "Connection lost" is visible ; await expect(errorBanner).toBeVisible()
+    Step 6: Verify loading state is cleared (spinner/loading UI no longer visible)
+            → Loading indicator is not visible ; await expect(loadingSpinner).not.toBeVisible()
+    Step 7: Verify streaming content is cleared
+            → Streaming content area is empty ; await expect(streamingContent).toBeEmpty()
+    Step 8: Verify thinking narrative is cleared
+            → Thinking narrative area is empty ; await expect(thinkingNarrative).toBeEmpty()
+
+Pattern 5: Boundary / Limit Enforcement
+  Use when a requirement specifies a minimum, maximum, retry count, or
+  enforced threshold. Combines base behavior + lower bound + upper bound
+  into one test. This is a documented exception to the one-Act rule.
+
+  Example — LUI - AI Chat Window Width Is Clamped at Min and Max Boundaries when Resize Handle Is Dragged:
+
+    Description: "Verifies that dragging the AI chat drawer's resize handle
+                   clamps its width at the configured minimum and maximum
+                   boundaries."
+    Preconditions: [None]
+
+    Step 1: Navigate to EAS > Home
+            → EAS home page is displayed
+    Step 2: Open the AI chat window
+            → AI chat window is open as a right-side navigation drawer
+    Step 3: Drag the left edge resize handle inward and outward within the allowed range
+            → Resize handle drag completes within the allowed range
+    Step 4: Verify drawer width adjusts based on the drag distance
+            → Drawer width changes in proportion to the drag distance ; await expect(chatDrawer).toHaveCSS('width', '420px')
+    Step 5: Drag the resize handle beyond the minimum allowed width
+            → Resize handle drag exceeds the minimum boundary
+    Step 6: Verify drawer width stops at the enforced minimum and does not shrink further
+            → Drawer width is clamped at the enforced minimum ; await expect(chatDrawer).toHaveCSS('width', '320px')
+    Step 7: Drag the resize handle beyond the maximum allowed width
+            → Resize handle drag exceeds the maximum boundary
+    Step 8: Verify drawer width stops at the enforced maximum and does not grow further
+            → Drawer width is clamped at the enforced maximum ; await expect(chatDrawer).toHaveCSS('width', '640px')
+
+Pattern 6: Multi-Step Wizard / Navigation Preservation
+  Use when testing sequential wizard flows where each step must preserve state.
+
+  Example — LUI - Onboarding Step Answers Are Preserved when Navigating Back and Forward Between Steps:
+
+    Description: "Verifies that previously selected onboarding answers are
+                   preserved when navigating back and forward between
+                   onboarding steps."
+    Preconditions: [None]
+
+    Step 1: Navigate to EAS > Home
+            → EAS home page is displayed
+    Step 2: Open the AI chat window and ensure the onboarding panel is on
+            step 2 of 4 with answers provided for step 1 and step 2
+            → Onboarding is on step 2 of 4 with previously selected answers
+    Step 3: Click "Back" on the onboarding panel
+            → Panel navigates from step 2 to step 1
+    Step 4: Verify panel shows step 1
+            → Onboarding panel displays step 1 ; await expect(onboardingPanel).toContainText('Step 1 of 4')
+    Step 5: Verify previously selected answers for step 1 are preserved
+            → Step 1 answers are populated with the previously selected values ; await expect(step1AnswerField).toHaveValue('[PREVIOUS_ANSWER]')
+    Step 6: Click "Continue" to return to step 2
+            → Panel navigates from step 1 back to step 2
+    Step 7: Verify panel shows step 2
+            → Onboarding panel displays step 2 ; await expect(onboardingPanel).toContainText('Step 2 of 4')
+    Step 8: Verify previously selected answers for step 2 are preserved
+            → Step 2 answers are populated with the previously selected values ; await expect(step2AnswerField).toHaveValue('[PREVIOUS_ANSWER]')
+
+
+Pattern 7: Edge Case
+  Use for any test case derived from Pass 2 of the Requirement Analysis
+  (EC-N.M IDs). Follows the same AAA structure as requirement-based tests
+  but labels @edge-case instead of @requirement.
+
+  Example — DataBeat FSS Metric Ingestion - Metric Definition State Is Unchanged when Same PUT Request Is Sent Twice:
+
+    Description: "Verifies that sending an identical PUT request twice does
+                   not change the metric definition's state (idempotency)."
+    Preconditions: [None]
+
+    Step 1: Navigate to Admin > DataBeat FSS Metrics
+            → FSS Metrics admin page is displayed
+    Step 2: Ensure a valid metric definition has been successfully created via PUT
+            → Metric definition exists in the system
+    Step 3: Send the identical PUT request a second time with the same payload
+            → Second PUT request is sent
+    Step 4: Verify the response status is 200 or 201
+            → Response status is 200 or 201 ; await expect(responseStatus).toHaveText('200')
+    Step 5: Verify the metric definition state is unchanged after the second call
+            → Metric definition fields are identical to the state after the first PUT ; await expect(metricDefinitionResponse).toEqual(firstPutResponse)
+
+
+HANDLING AMBIGUOUS REJECTION SIGNALS
+──────────────────────────────────────
+
+When a Gherkin Then clause describes a system block ("the form does not allow
+the transaction to post") without specifying the observable signal (toast,
+inline message, disabled button), do not fabricate a specific message.
+
+If the pitch specifies the signal — use it verbatim:
+  → "Verify inline validation message 'Quantity must be greater than zero'
+     appears below the Quantity field"
+
+If the pitch is silent — assert at the level you can observe and note the gap:
+  → "Verify the transaction does not post and a validation error is visible"
+  Then add to RequirementAnalysis Notes:
+    "Assumption: exact validation message text not specified in source pitch.
+     Asserted at 'validation error visible' level. Confirm message copy with
+     product before automation."
+
+Never write "Verify the form does not allow the transaction to post" —
+this describes internal system logic, not anything a tester can observe.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+XRAY FIELDS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The following fields are required on every Xray test case. Fields marked *
+are mandatory and will be rejected at review if missing or inaccurate.
+
+  Summary*
+    The test case title following the mandatory naming convention:
+      [Module Name] - [Expected Outcome] when [Action/Scenario]                          (2-part)
+      [Module Name] - [Sub Module] - [Expected Outcome] when [Action]                   (3-part)
+      [Module Name] - [Sub Module] - [Sub Section] - [Expected Outcome] when [Action]   (4-part, Sub Section optional)
+
+    The Jira project key (EAS-XXXX) lives in the Linked Work Item column,
+    NOT in the title. Do NOT prepend a product-code prefix.
+
+    ✅ LUI - Verify Chat Launcher Icon Hidden for User Without AI_USE Permission
+    ✅ LUI - Access & Visibility - Verify Chat Launcher Icon Hidden for User Without AI_USE Permission
+    ❌ EAS - LUI - Verify Chat Launcher Icon Hidden    (product-code prefix must NOT appear)
+    ❌ LUI - Chat Launcher Icon Hidden                   (missing "Verify" prefix in outcome)
+    ❌ Verify WebSocket Connection                       (missing Module Name)
+    ❌ LUI WebSocket Test                                (missing separator)
+
+  Description*
+    1–2 sentences stating what the test verifies and any regression context
+    (e.g. the ticket or defect this test guards against).
+
+    Do NOT use Description as a preconditions dump. Required state that can
+    be set up via UI actions belongs in the Arrange steps or the Preconditions
+    field — not here. Use Preconditions only for truly external or
+    uncontrollable state (e.g. a licensed module being enabled, a third-party
+    integration being live).
+
+  Preconditions
+    Declare ONLY external or uncontrollable state that cannot be set up via
+    UI steps. Two valid use cases:
+      - Seeded server records: "[SEEDED_XXX] is <required state>."
+      - Licensed module / third-party integration being enabled.
+
+    If the required data or state CAN be created via UI actions, put those
+    as numbered Arrange steps instead — do NOT put them here.
+
+    ✅ "[SEEDED_WO_ID] is an open work order assigned to [SEEDED_ASSET_ID]."
+    ✅ "AI chat feature flag is enabled for the tenant."
+    ✅ "User lacks the 'AI_USE' permission."
+    ❌ "Create a new home" — this can be done via UI; belongs in Arrange steps
+
+  Steps*
+    Written following the AAA pattern and translation rules above.
+    Every step has a Step Action and a Step Expected Result.
+    Every assert Step Action begins with "Verify".
+    Every assert Step Expected Result is a non-empty observable state (must NOT begin with "Verify").
+
+  Priority*
+    Blocker   — Would prevent testing from beginning if failing.
+    Critical  — Blocks further QA if failing; blocks the release.
+    Major     — Core feature failure; blocks the release but doesn't
+                 prevent testing other areas.
+    Minor     — Fails in isolation; release impact evaluated case by case.
+    Trivial   — Edge case; rarely blocks a release.
+
+  Test Type*
+    One of API, UNIT-BE, UNIT-FE, UI (v2.8). Paired 1:1 with the case's
+    Test Type label (@api / @unit-be / @unit-fe / @ui — see LABEL
+    CONVENTIONS section). The pairing is enforced bidirectionally by
+    @validate-rbst-artifacts.
+
+    Retired v2.8: Functional, Manual, Automated, Regression, Smoke/Sanity.
+    This field never encodes regression/smoke status. That classification
+    is expressed instead via the Priority-driven @regression/@smoke Labels
+    (see LABEL CONVENTIONS section).
+
+  Linked Work Item
+    Test case → feature ticket traceability is established at the Test Set
+    and Test Execution level (see TRACEABILITY section), not per individual
+    test case. Do not add a separate issue link from each test case to the
+    feature ticket — it is redundant and creates noise.
+
+  Labels
+    Use the closed RBST label set (see LABEL CONVENTIONS section). Every test
+    case carries: exactly one category label (@requirement or @edge-case);
+    for @requirement cases only, @regression/@smoke driven by Priority (and
+    the smoke admission criteria); exactly one Test Type label (@api/
+    @unit-be/@unit-fe/@ui — v2.8; retired @functional and @database) paired
+    1:1 with the CSV Test Type field value; exactly one Module label (one
+    enhancement-code tag or @EpicAISystemsCORE); at least one Ticket label
+    (@EAS-####/@HIVE-####); plus, when applicable, one Gate label
+    (@system-switch/@enhancement-code/@feature-flag/@user-permission)
+    paired with a matching Sub Module in the title; plus, optionally, any
+    number of Architectural labels (@one-way-door/@destructive/@e2e/
+    @multi-user/@multi-tenant/@multi-facility). No other labels are
+    allowed. Enforced by @validate-rbst-artifacts.
+
+  Automated
+    Check this field only after the test has been fully automated (added to CI Pipeline) 
+    in the test automation suite. When creating test cases, leave this field blank. 
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PRECONDITIONS: FIELD VS. ARRANGE STEPS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Every test case needs certain state to be true before its Act step runs.
+There are exactly two legitimate homes for that state, and every fact goes
+in EXACTLY ONE of them — never the Description field, and never both at
+once (see XRAY FIELDS above, and Rule 6 above for the [SEEDED_XXX] /
+[PLACEHOLDER_NAME] data-naming mechanics). This section is the decision
+framework for choosing between the two.
+
+THE RULE
+─────────
+
+  Can the test establish this state itself, through ordinary UI/API
+  actions WITHIN THE WORKFLOW UNDER TEST, quickly and reliably?
+
+    YES → Arrange step        (Test Steps, step 2 onward)
+    NO  → Preconditions field (external, uncontrollable, or must pre-exist)
+
+NO EXCEPTIONS FOR IDENTITY FACTS
+───────────────────────────────────
+
+  Any fact about who the test account IS — permissions held or missing,
+  role/group membership — is ALWAYS Preconditions, NEVER an Arrange step,
+  with no exceptions. This holds even if some other, unrelated part of the
+  app (e.g. a Users & Roles admin screen) could technically change it —
+  that screen is a different workflow from the one under test, and the
+  test account's identity must already be correct before the test begins,
+  not established mid-test. The default persona's permissions are implied
+  by the User Group field; only a DEVIATION from that default (a permission
+  the role would normally have but shouldn't for this test, or vice versa)
+  needs an explicit Preconditions sentence. See USER GROUP CONVENTIONS
+  below.
+
+  Aspect          Preconditions field                     Arrange step
+  ──────────────  ───────────────────────────────────────  ───────────────────────────────────
+  Use when        State the test cannot create itself,     State the test CAN create itself via
+                  OR any identity fact (permissions/role)    UI/API within the workflow under test
+  Examples        Seeded server records, missing/held      Creating a record, opening/closing a
+                  permissions, tenant config with no         panel, toggling an in-app config switch
+                  in-app toggle
+  Placement       CSV column 10 (Preconditions) / Xray      Step 2+ of Test Steps, after the
+                  Preconditions field                         mandatory Navigate step
+  Cleanup         N/A — nothing was created                 MUST add a teardown step if data was
+                                                               created or a switch was toggled
+                                                               (Trait #3 Repeatable)
+
+  Description is NEVER used for either of these — see XRAY FIELDS above.
+
+EXAMPLES — BELONGS IN PRECONDITIONS FIELD
+────────────────────────────────────────────
+
+  1. Seeded data — the test cannot fabricate this history itself. An "open
+     work order" implies a lifecycle (created, approved, assigned, possibly
+     with existing line items) that's slow and redundant to rebuild inside
+     every test that needs one.
+
+     Example — Work Orders - Work Order Details Are Displayed When Opened from the List:
+
+       Description: "Verifies that opening an existing work order from the
+                      Work Orders list displays its correct details,
+                      including the assigned asset."
+       Preconditions: "[SEEDED_WO_ID] is an open work order assigned to [SEEDED_ASSET_ID]."
+
+       Step 1: Navigate to Work Orders > Work Orders List
+               → Work Orders list is displayed
+       Step 2: Open [SEEDED_WO_ID] from the list
+               → Work order detail page loads
+       Step 3: Verify work order details match [SEEDED_WO_ID] and [SEEDED_ASSET_ID]
+               → Displayed details match the seeded record ; await expect(workOrderDetail).toContainText('[SEEDED_WO_ID]')
+
+  2. Negative permission state — the ABSENCE of a permission is part of the
+     test account's identity, not an action the test performs. Removing the
+     permission as a step would test permission-revocation, not
+     access-restriction.
+
+     Example — LUI - AI Chat Icon Is Not Visible when Main Application Layout Loads:
+
+       Description: "Verifies that the AI chat icon is hidden from the
+                      application toolbar for a user without the AI_USE
+                      permission."
+       Preconditions: "User lacks the 'AI_USE' permission."
+
+       Step 1: Navigate to EAS > Home
+               → EAS home page is displayed
+       Step 2: Verify AI chat icon is not displayed in the application toolbar
+               → AI chat icon is not visible in the application toolbar ; await expect(chatIcon).not.toBeVisible()
+
+  3. Uncontrollable tenant/infra config — flipping this flag requires
+     backend/support/LaunchDarkly access; there is no in-app screen the
+     tester's role can use to toggle it, so no Ensure step is possible at
+     all.
+
+     Example — LUI - AI Chat Icon Is Visible with Correct Appearance and Tooltip when Main Application Layout Loads:
+
+       Description: "Verifies that the AI chat icon is visible in the
+                      application toolbar when AI chat is already enabled
+                      for the tenant via LaunchDarkly."
+       Preconditions: "AI chat is enabled for the tenant via the LaunchDarkly
+                        'ai-chat-enabled' flag."
+
+       Step 1: Navigate to EAS > Home
+               → EAS home page is displayed
+       Step 2: Verify AI chat icon is displayed in the application toolbar
+               → AI chat icon is visible in the application toolbar ; await expect(chatIcon).toBeVisible()
+
+EXAMPLES — BELONGS IN AN ARRANGE STEP
+────────────────────────────────────────
+
+  1. Test-created data, buildable via normal UI actions — an empty New
+     Work Order form is reachable through a normal in-app action, so the
+     test builds the record itself and tears it down at the end, instead
+     of declaring it as a Precondition.
+
+     Example — Maint. & Repair - Work Orders - Work Order Created with Required Fields:
+
+       Description: "Verifies that a new work order is created successfully
+                      when all required fields are completed and submitted."
+       Preconditions: [None]
+
+       Step 1 (arrange):  Navigate to Work Orders > New Work Order
+                           → New Work Order screen is displayed
+       Step 2 (arrange):  Ensure required fields are empty
+                           → Required fields are empty
+       Step 3 (act):      Fill required fields and submit
+                           → Work order is submitted
+       Step 4 (assert):   Verify work order is created
+                           → Work order appears in the list ; await expect(workOrderRow).toBeVisible()
+       Step 5 (teardown): Delete the created work order
+                           → Work order no longer exists in the list
+
+  2. In-app config, changeable within the same workflow under test — the
+     grid density setting lives on the same page as the workflow under
+     test and is changed via a menu the tester's role can always reach,
+     so the test sets it up itself and resets it afterward, instead of
+     declaring it as a Precondition. (Constructed for this doc, not
+     pulled from a real test case — see the checklist below for why
+     identity facts like TC-005's permission state can never use this
+     pattern.)
+
+     Example — Homes - Asset Search - Compact Density Reduces Row Height in the Home Grid:
+
+       Description: "Verifies that selecting Compact density reduces row
+                      height in the Asset Search grid."
+       Preconditions: [None]
+
+       Step 1 (arrange):  Navigate to Homes > Asset Search
+                           → Asset Search grid is displayed with
+                             Comfortable row height
+       Step 2 (arrange):  Ensure grid density is set to Comfortable in
+                           the grid's Density menu
+                           → Grid density is set to Comfortable
+       Step 3 (act):      Select "Compact" from the grid's Density menu
+                           → Grid re-renders with Compact density
+       Step 4 (assert):   Verify row height is reduced compared to
+                           Comfortable
+                           → Row height is reduced ; await expect(row).toHaveCSS('height', '32px')
+       Step 5 (teardown): Reset grid density to Comfortable
+                           → Grid density is reset to Comfortable
+
+NO OVERLAP, BY DESIGN
+────────────────────────
+
+  Every fact belongs in exactly one place, never both. A permission/
+  identity fact never also gets a matching Ensure step (see EXAMPLES —
+  BELONGS IN PRECONDITIONS FIELD, Example 2 above). An in-app-toggleable
+  config fact never also gets a Preconditions sentence declaring it
+  (Preconditions stays [None] above). If you find a real test case
+  declaring the same fact in both places — like EAS-3814 TC-005's
+  permission check — that's an authoring inconsistency to fix in the
+  test case, not a pattern to copy.
+
+EXAMPLE — MIXED CASE: PRECONDITIONS AND ARRANGE TOGETHER
+────────────────────────────────────────────────────────
+
+  Every example above is "pure" — either everything belongs in
+  Preconditions or everything belongs in Arrange. Real scenarios often
+  mix both. Each fact is still classified independently; mixing them in
+  one test case does not change the rule for any individual fact.
+
+  Example — LUI - Full Message History Is Displayed when a Prior Conversation Is Resumed from Chat History:
+
+    Gherkin:
+      Given the user has the "AI_USE" permission
+      And a prior conversation "[SEEDED_CONVERSATION_ID]" exists in the
+          user's chat history with prior messages
+      And the AI chat window is closed
+      When the user opens the AI chat window and selects
+          "[SEEDED_CONVERSATION_ID]" from chat history
+      Then the full message history of that conversation is displayed in
+          the chat window
+
+    Description: "Verifies that selecting a prior conversation from chat
+                   history reopens it with its full message history
+                   displayed in the AI chat window."
+    Preconditions: "User has the 'AI_USE' permission. [SEEDED_CONVERSATION_ID]
+                     is a prior conversation that already exists in the
+                     user's chat history with prior messages."
+
+    Step 1 (arrange): Navigate to EAS > Home
+                        → EAS home page is displayed
+    Step 2 (arrange): Ensure the AI chat window is closed
+                        → AI chat window is closed
+    Step 3 (act):     Open the AI chat window and select
+                        [SEEDED_CONVERSATION_ID] from chat history
+                        → Conversation [SEEDED_CONVERSATION_ID] is selected
+    Step 4 (assert):  Verify the full message history of
+                        [SEEDED_CONVERSATION_ID] is displayed in the chat
+                        window
+                        → Full message history for
+                          [SEEDED_CONVERSATION_ID] is displayed ; await expect(chatMessageList).toContainText('[SEEDED_CONVERSATION_ID]')
+
+  Why each fact landed where it did:
+    - "AI_USE" permission        → identity fact, always Preconditions,
+                                     never a step — even though two other
+                                     facts in this same test DO become steps.
+    - [SEEDED_CONVERSATION_ID]    → Type 2 seeded data (Rule 6) →
+                                     Preconditions AND Step Data wherever
+                                     referenced. Cannot be built fresh
+                                     mid-test.
+    - "AI chat window is closed" → pure UI state, one click to establish →
+                                     Arrange step, deliberately NOT in
+                                     Preconditions.
+
+CHECKLIST
+──────────
+
+  [ ] Description field contains zero setup/state language
+  [ ] Preconditions field lists only state the test cannot create —
+      seeded [SEEDED_XXX] records, external/tenant config, AND any
+      permission/role/identity fact, with no exceptions for the latter
+  [ ] No permission/role/identity fact is ever restated as an
+      Arrange/Ensure step
+  [ ] Anything the test CAN create within the workflow under test is an
+      Arrange step, with a teardown step if it creates data or toggles a
+      switch
+  [ ] No conditional steps ("if X exists...") papering over a missing
+      precondition decision
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+LABEL CONVENTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Labels are set on every test case in the Xray Labels field. The label set is
+CLOSED (v2.9) — seven fully-enumerable dimensions, plus one pattern-validated
+dimension (Ticket), all stacking on the same test case: Category (exactly
+one), Priority-driven (0-2), Test Type (exactly one), Gate (0-1), Module
+(exactly one), Ticket (1+), and Architectural (0+, optional). Enforced by
+@validate-rbst-artifacts.
+
+CATEGORY LABELS (exactly one per test case)
+─────────────────────────────────────────────
+
+  @requirement    Required on every RBST-authored test case. Shows the test
+                  traces to a specific Acceptance Criterion / Gherkin scenario
+                  from the Requirement Analysis. Use for all main test cases.
+
+  @edge-case      Required on every edge-case test case. Shows the test was
+                  added as extra coverage beyond the ACs (Pass 2 of Requirement
+                  Analysis — Idempotency, Empty/zero state, Boundary values,
+                  State transition, Graceful degradation, Invalid input
+                  combinations, Async/timing). Edge cases do NOT also get
+                  @requirement, and NEVER get @regression or @smoke below,
+                  regardless of priority.
+
+PRIORITY-DRIVEN LABELS (@requirement cases only — never hand-picked)
+───────────────────────────────────────────────────────────────────
+
+  @regression     Guards core feature behavior between releases.
+  @smoke          Critical-path test used for release confidence.
+
+  These follow directly from the Priority column on a @requirement test
+  case — never chosen freely. See the matrix below. @edge-case cases never
+  carry either one, at any priority.
+
+  SMOKE ADMISSION CRITERIA (v2.6): Priority alone is necessary but not
+  sufficient for @smoke. A Blocker/Critical test additionally qualifies
+  only if it is non-destructive, needs no teardown, is independent of
+  execution order, runs in well under 30 seconds, and exercises the
+  default-ON gate baseline (carries no Gate label). A test that fails
+  admission keeps @regression alone — accept the coverage gap rather than
+  forcing @smoke onto it or splitting the test solely to preserve smoke
+  coverage.
+
+PRIORITY -> LABEL MATRIX
+────────────────────────
+
+  Priority (requirement tests)   Labels
+  ------------------------------  -------------------------------
+  Blocker / Critical              @requirement @regression @smoke*
+  Major                           @requirement @regression
+  Minor / Trivial                 @requirement
+  Edge case (any priority)        @edge-case
+
+  * subject to the smoke admission criteria above — if not met, @regression
+    alone is correct even at Blocker/Critical.
+
+TEST TYPE LABELS (exactly one per test case; paired 1:1 with CSV Test Type field)
+──────────────────────────────────────────────────────────────────────────────
+
+  Rewritten in v2.9 to align with "Types of Software Testing" (QA reference
+  doc, v1.0): RBST authors only the QA-owned behavior layer (Functional,
+  E2E, UI) and its adjacent interface layer (API). Unit (back-end/front-
+  end), Component, Contract, Integration, and Database/Data-Integrity
+  testing are developer-owned, build-time-layer concerns — written by the
+  engineer who wrote the code, living in the codebase's own test suite —
+  and are never RBST's to author; @unit-be and @unit-fe are retired as a
+  result. By the time a ticket reaches this pipeline, that layer is already
+  the developer's responsibility.
+
+  Label        Paired CSV Test Type field    When it applies
+  @functional  FUNCTIONAL                    Verifies a business
+                                             requirement / acceptance
+                                             criterion: the happy path,
+                                             a business rule (alone or in
+                                             combination), field-level
+                                             validation (required, format,
+                                             length, boundary), a
+                                             permission variant, a negative
+                                             path, or a state transition
+                                             (navigate away, refresh,
+                                             resubmit). The DEFAULT Test
+                                             Type for RBST-authored cases —
+                                             write every case directly from
+                                             the acceptance criteria; if you
+                                             cannot without seeing the
+                                             implementation, the requirement
+                                             is ambiguous and belongs back
+                                             with the product owner. May be
+                                             driven manually or by
+                                             Playwright — the label
+                                             describes intent, not
+                                             mechanism.
+  @ui          UI                            Verifies the presentation
+                                             layer itself, not a business
+                                             rule: cross-browser layout,
+                                             responsive design, DOM
+                                             structure, focus order, and
+                                             realistic content-length
+                                             survival. Distinct from
+                                             @functional by intent, not by
+                                             whether a browser is driven —
+                                             a business-rule check that
+                                             happens to run in a real
+                                             browser is still @functional.
+                                             Keep this layer lean; every
+                                             new @ui test is a maintenance
+                                             commitment (slow, flake-prone).
+  @e2e         E2E                           A complete, multi-system user
+                                             journey (UI + services +
+                                             database + third-party
+                                             integrations). Not a
+                                             substitute for validation-rule
+                                             or edge-case coverage — that
+                                             belongs in @functional/@api.
+                                             Deliberately rare: reserve for
+                                             revenue-critical or
+                                             compliance-critical journeys
+                                             only. Ten reliable @e2e tests
+                                             beat two hundred flaky ones.
+  @api         API                           Treats the service as a black
+                                             box and exercises its public
+                                             REST/GraphQL surface exactly as
+                                             a client would, no UI
+                                             involved: status codes,
+                                             payloads, authentication/
+                                             authorization (including the
+                                             negative case — can user A
+                                             read user B's record?),
+                                             validation failures and their
+                                             error bodies, pagination
+                                             boundaries, idempotency/
+                                             duplicate submission, and
+                                             rate-limiting/timeout
+                                             behavior. Highest-ROI
+                                             automation layer: fast,
+                                             stable, environment-agnostic,
+                                             rarely flakes.
+
+  DECISION RULE (v2.9): is it a business rule from the acceptance criteria
+  — happy path, a business rule alone or in combination, field-level
+  validation, a permission variant, a negative path, or a state transition
+  — regardless of whether it is driven manually or via Playwright? ->
+  @functional (CSV: FUNCTIONAL) — the default. If no, does it genuinely
+  require a rendered browser to verify presentation/layout/interaction
+  mechanics with no distinct business-rule assertion? -> @ui (CSV: UI). If
+  no, does it assert on a raw API/network response, treating the service as
+  a black box? -> @api (CSV: API). If no, is it a hand-picked, deliberately
+  small, revenue- or compliance-critical, multi-system customer journey? ->
+  @e2e (CSV: E2E). If none of the above apply, the requirement is not
+  RBST's to author at all — it belongs to the developer's own unit/
+  component/contract/integration/database suite (see
+  create-requirement-analysis-guide.md §2b) or to a different QA artifact
+  entirely (a sanity check, an exploratory charter, or the UAT sign-off
+  document from @create-manual-test-plan). Do not force it into
+  @functional/@ui/@api/@e2e, and do not reach for a retired @unit-be/
+  @unit-fe label to make it fit.
+
+  Notes:
+    ✓ A test that uses SQL for Arrange/teardown but ASSERTS through the UI
+      or API stays @functional/@ui/@api — none of the four RBST Test Types
+      cover a test whose assert steps verify by querying the back end
+      directly; that shape moved out of this pipeline's scope in v2.9
+      (it was @unit-be).
+    ✓ Automation stage does not change the label: a @functional case may
+      start manual and move to Playwright automation later without ever
+      becoming @ui — @ui is reserved for tests whose OWN subject is the
+      rendering/presentation layer, not for "this happens to be automated."
+    ✓ The mechanically-checkable label ↔ CSV-field pairing is enforced by
+      @validate-rbst-artifacts via labels.TEST_TYPE_LABEL_TO_XRAY_FIELD.
+
+  v2.9 migration mapping (for pre-v2.9 tests being rewritten):
+    @ui       -> @functional   (unless the test's own subject is genuinely
+                                presentation/rendering — re-examine rather
+                                than blanket-convert)
+    @api      -> @api          (unchanged)
+    @unit-be  -> retired       (developer's own suite; re-home as @api/
+                                @functional if a QA-observable surface
+                                genuinely exists, otherwise drop and record
+                                via not_test_authored_requirements)
+    @unit-fe  -> retired       (developer's own suite; same as above)
+    (none)    -> @e2e          (new Test Type; promote a former
+                                Architectural-@e2e-tagged test only if it
+                                meets the stricter small-curated-critical-
+                                journey bar — most former @e2e-tagged tests
+                                are @functional that merely touched two
+                                screens, not true E2E)
+
+GATE LABELS (0-1 in practice, either category — authoring judgment)
+────────────────────────────────────────────────────────────────────────
+
+  @system-switch    @enhancement-code    @feature-flag    @user-permission
+
+  Singular (v2.6) — renamed from the v2.4 plural forms (@system-switches,
+  @enhancement-codes, @feature-flags, @user-permissions). A tag names a
+  category, not a count.
+
+  Apply the matching label when a System Switch / Enhancement Code / Feature
+  Flag / permission's state (ON or OFF, held or missing — either direction
+  qualifies) is the PRIMARY variable the test is organized around, whether
+  that state is set via a literal step (typical for System Switches, an
+  in-app toggle) or via Preconditions (typical for Enhancement Codes, Feature Flags, and
+  permissions, which per PRECONDITIONS: FIELD VS. ARRANGE STEPS can never be
+  a step). A switch/code/flag/permission merely mentioned in passing does
+  not qualify — only when the test exists BECAUSE of it. At most one Gate
+  label is expected per test (the Atomic trait discourages testing two
+  gating mechanisms in one test).
+
+  Reference lists: update-standards/system-switches.md (74 switches),
+  update-standards/enhancement-codes.md (96 codes), update-standards/
+  feature-flags.md (Unleash runtime flags), update-standards/
+  user-permissions.md (no fixed enum — permissions are pitch-specific; see
+  the pitch's Gating Register).
+
+  MODULE NAMING (mandatory pairing): when a Gate label applies, the title's
+  Sub Module segment MUST be the matching canonical string — "System
+  Switches", "Enhancement Codes", "Feature Flags", or "User Permissions" —
+  nested under the feature's own Module Name (see NAMING CONVENTION). The
+  validator checks this pairing in both directions: the label requires the
+  segment, and the segment requires the label.
+
+MODULE LABELS (exactly one per test case — v2.6, new)
+────────────────────────────────────────────────────────
+
+  One enhancement-code tag (@EpicAISystemsWOR, @EpicAISystemsTIR, @EpicAISystemsAI, ... — see
+  update-standards/enhancement-codes.md for the full list) naming the
+  licensed module the test's terminal outcome belongs to, or @EpicAISystemsCORE for
+  ungated platform behavior (auth, session, nav, tenant/facility switching,
+  shell).
+
+  Distinct from Gate: Module is always present on every test case; Gate is
+  conditional and only fires when that mechanism's on/off state is itself
+  the thing under test. A test can carry both a Module tag and a Gate tag
+  (e.g. an @enhancement-code-gated test that still lives in the @EpicAISystemsTIR
+  module) — the one exception is @EpicAISystemsCORE, which never combines with a
+  Gate tag, since ungated platform behavior has nothing to gate.
+
+  A test that touches multiple modules along the way (e.g. an end-to-end
+  flow) tags only the module of its TERMINAL outcome — other modules
+  touched along the way belong in Preconditions/Arrange steps, not in a
+  second Module label (see "two or more Module labels" in REJECTED
+  COMBINATIONS below).
+
+TICKET LABELS (one or more per test case — v2.6, new)
+────────────────────────────────────────────────────────
+
+  @EAS-####       @HIVE-####
+
+  The Jira ticket(s) whose acceptance criteria (or, for a defect-driven
+  test, the defect itself) this test case traces to, expressed as a Label
+  in addition to — not instead of — the existing Linked Work Item field.
+  Not a closed enum; validated by the pattern @[A-Z]+-[0-9]+.
+
+ARCHITECTURAL LABELS (0+, optional, additive — v2.6, new; @e2e retired v2.9)
+────────────────────────────────────────────────────────────
+
+  @one-way-door    @destructive    @multi-user    @multi-tenant
+  @multi-facility
+
+  Free-standing, descriptive suite-organization tags — not paired with a
+  title segment, no closed cardinality. @destructive is reinstated as valid
+  in v2.6 (it was invalid pre-v2.6); @one-way-door/@multi-user/
+  @multi-tenant/@multi-facility are new in v2.6. @e2e moved from this
+  Architectural dimension to the Test Type dimension in v2.9 — the two
+  meanings are not the same bar ("spans multiple screens" vs. "a complete,
+  curated, critical-journey test") and must not coexist under one name; see
+  the Test Type decision rule above. Apply any that genuinely describe the
+  test:
+    @destructive      the test deletes/purges/irreversibly mutates data
+    @one-way-door     the test exercises an action that cannot be undone
+                       through the UI once taken
+    @multi-user       the test requires two or more distinct user
+                       sessions/actors to observe the outcome
+    @multi-tenant     the test's behavior depends on more than one tenant
+    @multi-facility   the test's behavior depends on more than one facility
+
+REJECTED COMBINATIONS (fails validation)
+────────────────────────────────────────────
+
+  @smoke + any Gate label                A gate-off test is not exercised
+                                           at the default-ON smoke baseline.
+  @smoke + @destructive/@one-way-door/    Fails smoke admission criteria.
+    @multi-user
+  @smoke + Test Type E2E                  E2E tests are inherently the
+                                           slowest, most expensive, most
+                                           fragile layer (v2.9) — they
+                                           cannot meet the <30s / no-
+                                           teardown smoke bar.
+  @smoke without @regression              @smoke always implies @regression.
+  @smoke on non-Blocker/Critical          Priority -> Label matrix violation.
+  @regression on Minor/Trivial            Priority -> Label matrix violation.
+  @edge-case + @regression/@smoke         Edge cases never carry either, at
+                                           any priority.
+  @requirement + @edge-case together      Exactly one category label.
+  Two or more Gate labels                 At most one Gate per test (Atomic).
+  Two or more Test Type labels            Exactly one Test Type is required.
+  Two or more Module labels               Exactly one Module is required —
+                                           tag the terminal outcome only.
+  @EpicAISystemsCORE + any Gate label               Ungated platform behavior has
+                                           nothing to gate.
+  Missing Category/Test Type/Module/      Every dimension below is
+    Ticket label                          mandatory on every test case.
+  Gate label without its matching title   Checked bidirectionally — the
+    Sub Module segment (or vice versa)    label requires the segment, and
+                                           the segment requires the label.
+  Role-as-actor labels (@admin, @homeowner,  Role/permission-as-actor context
+    @datacoordinator, etc.) or any        is expressed via User Group,
+    other free-form label                  not Labels.
+
+  Role/permission-as-ACTOR context (which user runs the test) is expressed
+  via the User Group column — not through a label. @user-permission is
+  about the permission being the SUBJECT under test, which is a different
+  thing and can combine with any User Group value.
+
+EXAMPLES
+─────────
+
+  ✅ Labels: @requirement @ui @EpicAISystemsFUE @EAS-180                                             (Minor/Trivial, presentation-only check; Test Type: UI)
+  ✅ Labels: @requirement @regression @functional @EpicAISystemsFUE @EAS-180                         (Major, business rule verified through the UI; Test Type: FUNCTIONAL)
+  ✅ Labels: @requirement @regression @smoke @functional @EpicAISystemsFUE @EAS-180                  (Blocker/Critical, meets smoke admission; Test Type: FUNCTIONAL)
+  ✅ Labels: @requirement @regression @api @EpicAISystemsAPI @EAS-180                                (Major, API-only assertion; Test Type: API)
+  ✅ Labels: @requirement @regression @e2e @EpicAISystemsWOR @EAS-180                                (Major, curated critical-journey suite; Test Type: E2E — never @smoke)
+  ✅ Labels: @requirement @regression @system-switch @functional @EpicAISystemsFUE @EAS-180          (Blocker, no @smoke — Gate label fails admission; title: "... - System Switches - ..."; Test Type: FUNCTIONAL)
+  ✅ Labels: @edge-case @functional @EpicAISystemsCORE @EAS-180                                      (Test Type: FUNCTIONAL)
+  ✅ Labels: @requirement @regression @functional @destructive @EpicAISystemsWOR @EAS-180 @HIVE-2201 (defect-driven, deletes data; Test Type: FUNCTIONAL)
+  ❌ Labels: @requirement @smoke @functional @EpicAISystemsFUE @EAS-180                               (Major — @smoke needs Blocker/Critical)
+  ❌ Labels: @requirement @functional @EpicAISystemsFUE @EAS-180                                      (Blocker — missing required @regression @smoke)
+  ❌ Labels: @edge-case @regression @functional @EpicAISystemsFUE @EAS-180                            (edge cases never get @regression/@smoke)
+  ❌ Labels: @requirement @edge-case @functional @EpicAISystemsFUE @EAS-180                           (never both category labels — pick one)
+  ❌ Labels: @requirement @regression @functional @api @EpicAISystemsFUE @EAS-180                     (two Test Type labels — pick one)
+  ❌ Labels: @requirement @regression @unit-be @EpicAISystemsAST @EAS-180                             (retired v2.9 — @unit-be not in the closed set; developer-owned, out of RBST's scope — see §2b)
+  ❌ Labels: @requirement @regression @unit-fe @EpicAISystemsAI @EAS-180                              (retired v2.9 — @unit-fe not in the closed set; same as above)
+  ❌ Labels: @requirement @regression @database @EpicAISystemsAST @EAS-180                           (retired v2.7/v2.8, never reinstated — @database not in the closed set)
+  ❌ Labels: @requirement @regression @smoke @e2e @EpicAISystemsWOR @EAS-180                          (Test Type E2E fails smoke admission — inherently too slow/fragile)
+  ❌ Labels: @requirement @regression @functional @admin @EpicAISystemsFUE @EAS-180                   (role-as-actor label invalid — use User Group)
+  ❌ Labels: @requirement @regression @functional @system-switch @EpicAISystemsFUE @EAS-180           (title lacks "System Switches" Sub Module segment)
+  ❌ Labels: @requirement @regression @smoke @system-switch @functional @EpicAISystemsFUE @EAS-180    (@smoke + Gate label — fails admission)
+  ❌ Labels: @requirement @regression @functional @EAS-180                                  (missing Module label)
+  ❌ Labels: @requirement @regression @functional @EpicAISystemsFUE                                    (missing Ticket label)
+  ❌ Labels: (empty)                                                                         (must have a category, Test Type, Module, and Ticket label at minimum)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+USER GROUP CONVENTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The User Group column on each test case specifies the user-permission context
+required to execute the test. It is a plain string from the closed enum below —
+never prefixed with `@`, never expressed as a Labels entry.
+
+DEFAULT RULE: User Group is "Admin" unless the pitch explicitly names a more
+restrictive role for the specific workflow (e.g., a Homeowner-only screen must
+be tested as "Homeowner" to prove the permission gate).
+
+USER GROUP CLOSED ENUM (plain text — no @ prefix)
+──────────────────────────────────────────────────
+
+  Admin · Data Admin · Homeowner · Facility Admin · Data Coordinator ·
+  Lead Technician · Materials Manager · Materials Technician · Report Admin ·
+  Report User · On-Site Manager · Technician · User Admin
+
+PLACEMENT RULES
+────────────────
+
+  1. User Group is a plain enum value (no `@` prefix, no `@admin` label).
+  2. Default to "Admin" unless the pitch names a role for a specific workflow.
+  3. Labels column stays limited to the category + Priority-driven labels
+     above — role information never leaks into Labels.
+
+  ✅ Labels: @requirement    User Group: Admin
+  ✅ Labels: @requirement    User Group: Homeowner
+  ✅ Labels: @edge-case      User Group: On-Site Manager
+  ❌ Labels: @requirement @admin      (role label invalid — role belongs in User Group column)
+  ❌ User Group: @admin               (must be plain "Admin", no @ prefix)
+  ❌ User Group: SuperUser            (not in the closed enum)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TRACEABILITY AND JIRA LINK CONVENTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Every test asset must be traceable back to its source feature ticket via a
+specific chain of Jira issue links. The link direction is critical — the
+direction controls what each asset "says" on its own Jira page.
+
+LINK MODEL
+
+  Test Case ──── (member of) ────► Test Set
+    "tests"                           "is tested by"
+    [established by @import-xray-testset via Xray membership API]
+
+  Test Set ──── "tests" ────────► Feature Ticket (EAS-XXXX)
+    [inward=Test Set, outward=Feature Ticket]
+    Test Set page shows: "tests EAS-XXXX"
+    Feature Ticket page shows: "is tested by QA-XXXX"
+
+  Test Execution ── "tests" ───► Feature Ticket (EAS-XXXX)
+    [inward=Test Execution, outward=Feature Ticket]
+    Test Execution page shows: "tests EAS-XXXX"
+    Feature Ticket page shows: "is tested by EAS-YYYY (Test Execution)"
+
+Full chain from feature ticket's perspective:
+
+  EAS-XXXX (feature)
+    ← is tested by QA-YYYY (Test Set)
+        ← contains QA-ZZZ1, QA-ZZZ2, ... (Test Cases, via Xray membership)
+    ← is tested by EAS-YYYY (Test Execution)
+        ← runs QA-ZZZ1, QA-ZZZ2, ... (same Test Cases, via Xray membership)
+
+IMPLEMENTATION
+───────────────
+
+  Test Case → Test Set membership:
+    Established automatically by @import-xray-testset when test cases are
+    created or updated. No manual link required.
+
+  Test Set → Feature Ticket ("tests" link):
+    Established automatically by @import-xray-testset after import completes,
+    and by @check-xray-coverage when the Test Set is created.
+
+  Test Execution → Feature Ticket ("tests" link):
+    Established automatically by @import-xray-testset (auto-creates Test
+    Execution if none is linked) or manually via @create-xray-testexecution.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COVERAGE GOALS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - Every Gherkin Scenario produces at least one test case.
+  - Every Test Case ID in the Requirement Analysis appears in the CSV.
+  - Minimize test case count without sacrificing coverage: combine related
+    verifications, keep separate tests for separate user paths.
+  - All test case titles follow the naming template (Module - [Section / Sub Module - ] Verify Outcome when Action/Scenario): outcome must begin with "Verify", no product-code prefix.
+  - All assert Step Actions begin with "Verify"; all assert Step Expected
+    Results are non-empty observable states that do NOT begin with "Verify".
+  - All test cases are automation-ready: AAA structure maps cleanly to
+    automated test code (Playwright, Cypress, Pytest, etc.).
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REFERENCE FILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Gherkin authoring
+    .claude/skills/create-gherkin-requirements/references/gherkin-methodology.md
+      Core Gherkin BDD rules, NFR detection patterns, Given/When/Then grammar.
+
+    .claude/skills/create-gherkin-requirements/references/pitch-feedback-guide.md
+      Grading rubric for pitch quality, common anti-patterns, feedback format.
+
+    .claude/skills/create-gherkin-requirements/references/GherkinFormatTemplate-FunctionalRequirements.md
+      Full worked examples with annotated Gherkin scenarios.
+
+  Requirement Analysis
+    .claude/skills/create-requirement-analysis/references/requirement-analysis-guide.md
+      How to produce the RequirementAnalysis.json/.txt — output format,
+      scenario-to-requirement-to-test-case hierarchy, edge case categories,
+      quality checklist. (Authoritative copy — owned by create-requirement-analysis)
+
+  Test Case authoring
+    .claude/skills/create-test-cases/references/testcase-instructions.md
+      Full AAA methodology, Gherkin translation rules, combination strategies,
+      step writing principles, all seven patterns in detail.
+
+    .claude/skills/create-test-cases/references/xray-csv-format.md
+      16-column CSV spec — column definitions (15 validator-enforced +
+      col 16 Gherkin Scenario required on every row), quote escaping,
+      blank-row separation, import field mapping for Xray.
+

@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://epicaisystems.dev/schemas/rbst/test-cases.schema.json",
+  "title": "RBST Local Test Cases Source",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ticket",
+    "cases"
+  ],
+  "properties": {
+    "ticket": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*(-[0-9]+)?$"
+    },
+    "updated_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "priority",
+          "xray_test_type",
+          "labels",
+          "user_group",
+          "linked_work_item",
+          "preconditions",
+          "gherkin_scenario_ids",
+          "requirement_ids",
+          "requirement_test_case_ids",
+          "steps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(TC|EC)-[0-9]{3,}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "priority": {
+            "type": "string",
+            "minLength": 1
+          },
+          "xray_test_type": {
+            "type": "string",
+            "enum": [
+              "API",
+              "E2E",
+              "FUNCTIONAL",
+              "UI"
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "user_group": {
+            "type": "string",
+            "minLength": 1
+          },
+          "linked_work_item": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]*(-[0-9]+)?$"
+          },
+          "xray_folder_path": {
+            "type": "string"
+          },
+          "preconditions": {
+            "type": "string"
+          },
+          "gherkin_scenario_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^SCN-[0-9]+$"
+            }
+          },
+          "requirement_ids": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+$"
+            }
+          },
+          "requirement_test_case_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+|EC-[0-9]+\\.[0-9]+)$"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "step_number",
+                "phase",
+                "action",
+                "expected_result"
+              ],
+              "properties": {
+                "step_number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "phase": {
+                  "type": "string",
+                  "enum": [
+                    "arrange",
+                    "act",
+                    "assert"
+                  ]
+                },
+                "action": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "data": {
+                  "type": "string"
+                },
+                "expected_result": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "id": { "pattern": "^EC-" } } },
+            "then": {
+              "properties": {
+                "labels": { "contains": { "const": "@edge-case" } },
+                "requirement_ids": { "maxItems": 0 },
+                "requirement_test_case_ids": {
+                  "items": { "pattern": "^EC-[0-9]+\\.[0-9]+$" }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "labels": { "contains": { "const": "@requirement" } },
+                "requirement_ids": { "minItems": 1 },
+                "requirement_test_case_ids": {
+                  "items": { "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$comment": "Aligned with new-testcase-writing-standards.txt v2.9 (2026-09): xray_test_type enum is API / E2E / FUNCTIONAL / UI (retired v2.9: UNIT-BE / UNIT-FE, developer-owned and out of RBST's scope; retired v2.8 and never reinstated: Regression / Smoke/Sanity / Manual / Database). Paired 1:1 with the @api / @e2e / @functional / @ui Test Type labels (see labels.TEST_TYPE_LABEL_TO_XRAY_FIELD). id pattern accepts TC-NNN (requirement) or EC-NNN (edge case). Diverges from upstream RBST source; see .claude/lib/rbst/SOURCE.md for sync status."
+}

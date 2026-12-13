@@ -1,0 +1,470 @@
+Source URL: https://epicaisystems.atlassian.net/wiki/spaces/PD/pages/4416733828/Reporting+Agent+Gherkin+Requirements+Document
+Title: Reporting Agent Gherkin Requirements Document
+Page ID: 4416733828
+
+Feature Flags:
+  - useAiReports → "AI Reports is enabled/disabled for the tenant"
+
+Permissions:
+  - aiReports:view (AI_REPORTS_VIEW) → "user has the 'aiReports:view' permission"
+  - aiReports:add (AI_REPORTS_ADD) → "user has the 'aiReports:add' permission"
+  - aiReports:edit (AI_REPORTS_EDIT) → historical context only; granted per the pitch's permission table, but no scenario in this document gates on it explicitly — Scenarios 45, 46, and 60 use ownership ("the user owns...") instead
+  - aiReports:delete (AI_REPORTS_DELETE) → historical context only; granted per the pitch's permission table, but no scenario in this document gates on it explicitly — Scenarios 47 and 57 use ownership/creator checks instead
+
+System Switches:
+  - None
+
+==================================================
+
+Feature: AI Reporting Agent
+  As a data manager, on-site manager, technician, or finance user
+  I want to describe the report I need in plain English and have an AI agent
+    plan the queries, fetch my data, and render an interactive report
+  So that I can answer everyday operational and financial questions, save and
+    re-run those reports, organize them into folders, share them with my team,
+    and export them — without building a report by hand
+
+Background:
+  Given the user is authenticated as an Admin user
+  And AI Reports is enabled for the tenant
+
+# ─── Section 1: Access & Visibility ───
+
+Scenario 1: AI Reports navigation item is visible to authorized users
+  Given the user has the 'aiReports:view' permission
+  And AI Reports is enabled for the tenant
+  When the navigation drawer renders
+  Then an "AI Reports" menu item is displayed
+  And selecting it routes the user to the /ai-reports screen
+
+Scenario 2: AI Reports navigation item is hidden when AI Reports is disabled for the tenant
+  Given AI Reports is disabled for the tenant
+  When the navigation drawer renders
+  Then the "AI Reports" menu item is not displayed
+
+Scenario 3: AI Reports navigation item is disabled without view permission
+  Given AI Reports is enabled for the tenant
+  But the user does not have the 'aiReports:view' permission
+  When the navigation drawer renders
+  Then the "AI Reports" menu item is shown in a disabled state
+  And the user cannot navigate to the AI Reports screen
+
+Scenario 4: Direct navigation to the AI Reports route is access-controlled
+  Given the user does not have the 'aiReports:view' permission
+  When the user attempts to open /ai-reports directly
+  Then the user is denied access to the screen
+
+Scenario 5: Building a report requires the add permission
+  Given the user has the 'aiReports:view' permission but not the 'aiReports:add' permission
+  When the user opens the AI Reports screen
+  Then the user can view and run existing reports
+  But any attempt to generate or build a new report is rejected as unauthorized
+
+# ─── Section 2: Screen Layout & Modes ───
+
+Scenario 6: AI Reports landing screen (View mode)
+  When the user opens the AI Reports screen
+  Then the screen loads in "View" mode using the full-width layout
+  And the left pane shows the "Recent reports" list with folders
+  And the right pane shows the report viewer
+  And a "Build New Report" button is shown in the app bar
+
+Scenario 7: Empty report viewer prompts the user to generate a report
+  Given no report is selected
+  When the user opens the AI Reports screen
+  Then the right pane shows a "Generate a report" empty state
+  And the empty state explains that the AI will plan the queries, fetch the data, and render a report the user can save or print
+
+Scenario 8: Entering Build mode
+  Given the user is in View mode
+  When the user clicks "Build New Report"
+  Then the screen switches to "Build" mode
+  And the app bar title changes to "Report Builder"
+  And the left pane shows the report conversation (chat) panel
+  And the right pane shows the live report viewer
+  And a "Back" button and a "Done Building" button are available
+  And a new report conversation session is started
+
+Scenario 9: Three interaction states are supported
+  Given the AI Reports feature is available
+  When the user opens the AI Reports screen
+  Then the user can BUILD a brand-new report from scratch
+  And the user can continue BUILDING an unsaved "draft" report
+  And the user can RUN a report that has been saved into a folder
+
+# ─── Section 3: Building a Report (Conversation) ───
+
+Scenario 10: Start a report conversation
+  Given the conversation is empty
+  When the user is in Build mode
+  Then the panel shows a "Start a report conversation" empty state
+  And it invites the user to describe the report they want
+  And it notes that the assistant can ask follow-up questions before building
+
+Scenario 11: Describe the desired report in plain English
+  Given the user is in Build mode
+  When the user types a request such as "Show me a summary of work orders by facility for the last quarter"
+  And submits it
+  Then the request is sent to the reporting agent
+  And live status updates stream back as the agent works
+
+Scenario 12: The agent asks clarifying follow-up questions
+  Given the user has described a report that needs more detail
+  When the agent responds
+  Then the agent may ask follow-up questions in the conversation
+  And the user answers them in the same conversation to refine the request
+
+Scenario 13: The agent proposes a report plan with a Build action
+  Given the conversation has enough detail to plan a report
+  When the agent returns a proposed report plan
+  Then a "Build report" action button is shown on the agent message
+  And the user can review the plan before committing to building
+
+Scenario 14: Build the report from the conversation
+  Given the agent has proposed a report plan
+  When the user clicks "Build report"
+  Then the agent plans the queries, executes them, and renders the report
+  And progress is streamed as live status updates
+  And on completion the report opens in the right-pane viewer
+
+Scenario 15: Build report by typing a build instruction
+  Given the agent has proposed a report plan
+  When the user types a message such as "build the report"
+  Then the build is triggered from the conversation as if the action was clicked
+
+Scenario 16: Agent finishes without producing a report
+  Given the user requested a report
+  When the agent completes without producing a report
+  Then a message advises the user that no report was produced
+  And suggests refining the prompt
+
+# ─── Section 4: Report Rendering & Content ───
+
+Scenario 17: Rendered report header and scope band
+  Given a report has been generated
+  When the report renders in the viewer
+  Then the report shows a header with the report title and the generated date
+  And a scope/parameters band summarizes the applied scope (e.g. "Facility: 1 to 99999 | Date Range: 04/01/2026 - 04/30/2026")
+
+Scenario 18: KPI summary strip
+  Given a report includes summary metrics
+  When the report renders in the viewer
+  Then a KPI strip of cards is rendered
+  And each card shows a label and a value formatted as currency, percent, or number as appropriate
+
+Scenario 19: Interactive data table is the default presentation
+  Given a report includes tabular data
+  When the report renders in the viewer
+  Then the data renders as an interactive table
+  And the table is the default presentation when no chart was requested
+
+Scenario 20: Chart is rendered only when requested
+  Given the user explicitly asked for a chart or graph
+  When the report renders in the viewer
+  Then the report renders an interactive chart for that section
+  And reports that did not request a chart render only the table
+
+Scenario 21: Report can mix narrative, KPI, table, and chart sections
+  Given a generated report
+  When the report renders in the viewer
+  Then the viewer renders the report as ordered segments
+  And segments may include narrative HTML, a KPI strip, tables, and charts
+
+# ─── Section 5: Saving a Built Report ───
+
+Scenario 22: Save prompt on exiting Build mode with a built report
+  Given the user has built at least one report in the current session
+  When the user clicks "Done Building" or "Back"
+  Then a "Save report" dialog is presented
+  And it offers to save to a folder, save as a draft, discard, or keep building
+
+Scenario 23: Exit Build mode with nothing built
+  Given the user has not built any report in the current session
+  When the user clicks "Back"
+  Then the screen returns to View mode without a save prompt
+
+Scenario 24: Save the report into a folder
+  Given the "Save report" dialog is open
+  When the user chooses "Yes, save report" and selects a folder
+  Then the report is moved into that folder
+  And the screen returns to View mode with the report library refreshed
+
+Scenario 25: Create a folder while saving
+  Given the "Save report" dialog is open and the folder list is shown
+  When the user chooses "New folder" and enters a name
+  Then the folder is created and the report is saved into it
+
+Scenario 26: Save the report as a draft
+  Given the "Save report" dialog is open
+  When the user chooses "Save as draft"
+  Then the report is kept as an unsaved draft (not placed in a folder)
+  And the screen returns to View mode
+
+Scenario 27: Discard the session's reports
+  Given the user has built reports in the current session
+  When the user chooses "Discard report"
+  Then the reports generated in that session are discarded
+  And the screen returns to View mode
+
+Scenario 28: Keep building
+  Given the "Save report" dialog is open
+  When the user chooses "Keep building"
+  Then the dialog closes and the user remains in Build mode
+
+# ─── Section 6: Running a Saved Report & Agent-Authored Inputs ───
+
+Scenario 29: Open a saved report without inputs
+  Given the user is in View mode
+  And the selected report has no agent-authored inputs
+  When the user selects the report from the list
+  Then the report renders inline in the right-pane viewer
+
+Scenario 30: Open a report that has agent-authored inputs
+  Given the selected report exposes agent-authored parameters or filters
+  When the user selects the report
+  Then a "Report Inputs" dialog opens before the report renders
+  And it shows a Parameters section and/or a Filters section
+
+Scenario 31: Confirm inputs to render the report
+  Given the "Report Inputs" dialog is open
+  When the user sets values and clicks confirm
+  Then the report is rendered with the chosen input values
+  And the rendered report appears in the viewer
+
+Scenario 32: Cancel the inputs dialog
+  Given the "Report Inputs" dialog is open
+  When the user cancels
+  Then the report is not rendered
+  And the viewer keeps whatever it was showing
+
+Scenario 33: Edit inputs and re-run
+  Given a report with inputs is currently displayed
+  When the user clicks "Edit inputs"
+  Then the "Report Inputs" dialog re-opens pre-filled with the last values
+  And confirming re-renders the report with the updated values
+
+Scenario Outline 34: Filter operators available per data type
+  Given a filter of data type "<dataType>" in the inputs dialog
+  When the user opens the operator dropdown for that filter
+  Then the operator choices include "<operators>"
+
+  Examples:
+    | dataType | operators                   |
+    | date     | Equals, >=, <=, Is Between  |
+    | string   | Equals, Contains, Is One Of |
+
+Scenario 35: Between operator on a date filter uses a date range picker
+  Given a date filter is being configured
+  When the user selects the "Is Between" operator
+  Then a single date-range picker is shown for the start and end dates
+
+Scenario 36: "Is One Of" accepts multiple values
+  Given a filter is being configured
+  When the user selects the "Is One Of" operator
+  Then the user can enter multiple comma-separated values
+
+Scenario 37: Column-style filters page distinct values
+  Given a filter backed by a data loader
+  When the user opens the value picker
+  Then the picker pages the distinct values for that column
+  And the user can multi-select values and choose a custom operator
+
+# ─── Section 7: Interactive Viewer (Table, Chart, Full Screen, Print) ───
+
+Scenario 38: Table paging, sorting, and column filtering
+  Given a report with an interactive table
+  When the user pages, sorts, or filters a column within the table
+  Then the operation is applied within the table
+  And these operations reuse the report's current input scope
+
+Scenario 39: View the report in full screen
+  Given a report is displayed in the inline viewer
+  When the user clicks "Full screen"
+  Then the report opens in a full-screen dialog
+  And the dialog can be closed to return to the inline view
+
+Scenario 40: Print the report
+  Given a report is displayed
+  When the user clicks the print action
+  Then a print view of the report is produced
+
+# ─── Section 8: Exporting Reports ───
+
+Scenario 41: Export a report to CSV
+  Given a report is displayed
+  When the user clicks "Export CSV"
+  Then a CSV export job is started asynchronously
+  And the user is told the export started and they will be notified when ready
+  And when the file is ready the user is notified that the "AI Report CSV" is ready
+
+Scenario 42: Export a report to PDF
+  Given a report is displayed
+  When the user clicks "Export PDF"
+  Then a PDF export job is started asynchronously
+  And the user is told the export started and they will be notified when ready
+
+Scenario 43: Exports respect the current input values
+  Given a report with agent-authored inputs is displayed with chosen values
+  When the user exports to CSV or PDF
+  Then the export reflects the same input values and runtime state on screen
+
+# ─── Section 9: Folders ───
+
+Scenario 44: Create a folder
+  Given the user is in View mode
+  When the user creates a folder and provides a name
+  Then the new folder appears in the report list
+
+Scenario 45: Rename a folder
+  Given the user owns a folder
+  When the user renames it
+  Then the folder shows the new name
+
+Scenario 46: Move a report into or out of a folder
+  Given the user owns a report
+  When the user moves the report to a folder or to "No folder"
+  Then the report is relocated accordingly in the list
+
+Scenario 47: Delete a folder
+  Given the user owns a folder
+  When the user deletes it and confirms
+  Then the folder is removed
+  And reports that were in it remain available without a folder
+
+Scenario 48: Drafts is a protected system folder
+  Given the "Drafts" system folder exists
+  Then it cannot be renamed, deleted, or shared
+  And it is not offered as a save target when saving a finished report
+
+Scenario 49: Expand and collapse folders
+  Given the report list contains folders
+  When the user clicks a folder row
+  Then the folder expands or collapses to show or hide its reports
+
+# ─── Section 10: Sharing Reports & Folders ───
+
+Scenario 50: Share a report (owner only)
+  Given the user owns a report
+  When the user opens the share dialog and selects users
+  Then the report is shared with the selected users
+  And a confirmation "Report shared." is shown
+
+Scenario 51: Sharing uses replace semantics
+  Given a report is already shared with a set of users
+  When the owner saves a new recipient list in the share dialog
+  Then the saved list fully replaces the previous recipients
+  And removing a user's chip and saving revokes that user's access
+
+Scenario 52: Non-owners cannot change sharing
+  Given a report was shared with the user by someone else
+  When the user views the report
+  Then the share action is not offered on that report
+  And any share attempt is rejected with an owner-only message
+
+Scenario 53: Shared recipients see permission-scoped data
+  Given a report is shared with a recipient
+  When the recipient runs the report
+  Then the recipient can view and re-run it
+  But they only see data from facilities they have permission to access
+
+Scenario 54: Shared-with-me reports are identified
+  Given a report was shared with the user
+  When the user views the report list
+  Then it is shown with a shared indicator
+  And a tooltip shows "Shared by {owner}"
+
+Scenario 55: Share a folder
+  Given the user owns a non-draft folder
+  When the user shares the folder with selected users
+  Then recipients can view the folder and add reports to it
+  And recipients only see report data from facilities they can access
+
+Scenario 56: Deleting a shared report warns about recipients
+  Given the user owns a report that is shared with others
+  When the user deletes it
+  Then the confirmation warns that deletion removes access for the recipients
+
+Scenario 57: Only the creator can delete a report
+  Given a report was shared with the user by someone else
+  When the user attempts to delete it
+  Then the deletion is rejected with a creator-only message
+
+# ─── Section 11: Report Library Management ───
+
+Scenario 58: Recent reports list loads on screen open
+  When the user opens the AI Reports screen
+  Then the user's folders and recent reports are loaded into the list
+
+Scenario 59: Empty library state
+  Given the user has no reports
+  When the user opens the AI Reports screen
+  Then the list shows a "No reports yet" empty state
+
+Scenario 60: Rename a report
+  Given the user owns a report
+  When the user renames it inline
+  Then the report displays the new title
+
+Scenario 61: Re-running a report appears in its conversation
+  Given a report was built in a conversation
+  When the report is ready
+  Then an "Open report" action is available from the conversation message
+
+# ─── Section 12: Credits, Rate Limits & Reliability ───
+
+Scenario 62: Per-user rate limit
+  Given the user is generating reports very rapidly
+  When the per-user limit of 5 reports within 60 seconds is exceeded
+  Then a rate-limit message asks the user to wait before generating more
+
+Scenario 63: Per-tenant rate limit
+  Given many users in the tenant are generating reports
+  When the tenant limit of 15 reports within 60 seconds is exceeded
+  Then a message states too many reports are in progress for the organization
+
+Scenario 64: Tenant concurrency cap
+  Given 3 reports are already generating for the tenant
+  When another report generation is requested
+  Then the request is asked to wait until a slot frees up
+
+Scenario 65: AI credit limit exceeded
+  Given the tenant's AI usage allowance is exhausted
+  When the user attempts to generate a report
+  Then a credit-limit message advises contacting an administrator
+  And no report is generated
+
+Scenario 66: Credit reservation is refunded on failure or cancel
+  Given a report generation reserves AI credits
+  When the generation fails or is cancelled
+  Then the reserved credits are refunded
+
+Scenario 67: Cancel an in-flight generation by leaving
+  Given a report generation is in progress
+  When the user disconnects or navigates away
+  Then the in-flight generation is cancelled
+
+Scenario 68: Connection loss is surfaced
+  Given the user is generating a report
+  When the connection is lost
+  Then the user is informed the connection was lost and to try again
+
+Scenario 69: Empty prompt is rejected
+  Given the user is in Build mode
+  When the user submits an empty prompt
+  Then the request is rejected and the user is asked to provide a prompt
+
+## Non-Functional Notes
+
+- Feature-flag idiom softened throughout — the source's `'useAiReports' feature flag is enabled/disabled for the tenant` wording is replaced with the observable "AI Reports is enabled/disabled for the tenant" in the Background and Scenarios 1–3; the internal identifier is preserved in the header `Feature Flags:` block. See `references/gherkin-methodology.md` § NFR Pattern 1b.
+- Formal permission enum codes in parentheses — `(AI_REPORTS_VIEW)`, `(AI_REPORTS_ADD)` (source Scenarios 1, 5) — stripped from scenario wording; preserved in the header `Permissions:` block instead.
+- `aiReports:edit` (AI_REPORTS_EDIT) and `aiReports:delete` (AI_REPORTS_DELETE) — granted per the pitch's permission table but never gated by an explicit `Given` in this document — documented as historical/context-only in the header `Permissions:` block; the corresponding scenarios (45–47, 57, 60) use ownership/creator checks instead.
+- "over the reporting WebSocket" (source Scenario 11) stripped — internal transport mechanism; the observable send-and-stream behavior is retained.
+- "the route navigation guard" (source Scenario 4) reworded to the observable outcome "the user is denied access to the screen" — "route navigation guard" is Angular-specific implementation terminology.
+- "aborted" (source Scenario 67) reworded to "cancelled" for consistency with the cancel/refund terminology already used in Scenario 66.
+- Scenario Outline 34's placeholder syntax was corrupted in the raw Confluence export — literal `<dataType>` / `<operators>` tokens were dropped (the exporter's HTML stripping treats angle brackets as tags), leaving empty `""` pairs. Restored to standard Gherkin `<placeholder>` syntax using the Examples table's own column headers. The date row's operator list also had a stray duplicate bare `=` next to `Equals` in the source table; removed as a transcription artifact.
+- Background's third precondition ("the user is operating within a tenant and facility scope they can access") dropped as a blanket, not-independently-testable precondition — the underlying permission-scoping behavior is already tested directly where it matters (Scenarios 53, 55).
+- Role wording normalized to the closed User Group enum — Background `Given` changed from "the user is logged into the application" to "the user is authenticated as an Admin user" per the mandatory auth-`Given` convention, phrased third person (never `Given I am...`) per `references/scenario-craft-and-style.md` § Third Person, Present Tense, Always.
+- Scenario 2's title softened from "...when the feature flag is off" to "...when AI Reports is disabled for the tenant" to match the Pattern 1b wording its own body already used — the title had been missed in an earlier softening pass.
+- Scenarios 6 and 58 had their sole action mislabeled as a `Given` (`Given the user opens the AI Reports screen`) — relabeled to `When`, since "opens" is an action, not a state.
+- Scenarios 7, 9, 10, 18–21, 34–36, 38, 52, 54, and 59 had no `When` at all — each got an explicit trigger promoted from an action already established elsewhere in the same section (e.g. Scenario 6's "opens the AI Reports screen" reused by 7 and 9; Scenario 17's "the report renders in the viewer" reused by 18–21) rather than a synthetic one, per `references/scenario-craft-and-style.md` § One Scenario, One Behavior.
+- Scenario 48 ("Drafts is a protected system folder") intentionally keeps no `When` — it asserts a standing, always-true negative capability with no discrete trigger, the one documented exception in `references/scenario-craft-and-style.md` § One Scenario, One Behavior.

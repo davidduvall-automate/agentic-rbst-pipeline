@@ -1,0 +1,50 @@
+Feature: LUI AI Chat
+  As a data management user, administrator, or EpicAISystems support agent
+  I want an AI-powered chat assistant integrated into the application
+  So that I can ask questions about data data, get intelligent answers with charts and tables, manage chat sessions, provide feedback, and administer AI credits and knowledge base content
+
+Background:
+  Given the user is logged into the application
+  And the application is running
+
+# ─── Access & Visibility ───
+
+Scenario 1: AI chat icon is visible for authorized users
+  Given the user has the "AI_USE" permission
+  When the main application layout loads
+  Then the AI chat icon is displayed in the application toolbar
+  And the icon shows a magic staff icon ("mdi-magic-staff")
+  And a tooltip "aiAssistant" is displayed on hover
+
+Scenario 2: AI chat icon is hidden for unauthorized users
+  Given the user does not have the "AI_USE" permission
+  When the main application layout loads
+  Then the AI chat icon is not displayed in the application toolbar
+
+Scenario 3: AI chat icon is hidden when AI chat is disabled for the tenant
+  Given the user has the "AI_USE" permission
+  But AI chat is disabled for the tenant
+  When the main application layout loads
+  Then the AI chat icon is not displayed in the application toolbar
+
+Scenario 4: Open the AI chat window
+  Given the AI chat icon is visible
+  And the chat window is closed
+  When the user clicks the AI chat icon
+  Then the AI chat window opens as a right-side navigation drawer
+  And the drawer header shows the title "New Chat"
+  And the empty state shows suggested prompt buttons
+  And a message input area is displayed at the bottom
+
+Scenario 5: Close the AI chat window
+  Given the AI chat window is open
+  When the user clicks the close button in the drawer header
+  Then the AI chat window closes
+  And the AI chat icon remains visible in the toolbar
+
+Scenario 6: Resize the AI chat window
+  Given the AI chat window is open
+  When the user drags the left edge resize handle
+  Then the drawer width adjusts based on the drag distance
+  And the minimum width is enforced
+  And the maximum width is enforced

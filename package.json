@@ -1,0 +1,10 @@
+{
+  "name": "agentic-rbst-pipeline",
+  "description": "Multi-stage agentic AI requirement-analysis and test-authoring pipeline with human-in-the-loop gates and deterministic schema validation.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "python -m pytest tests -q && node .claude/lib/rbst/js/rbst-common.mjs"
+  }
+}
